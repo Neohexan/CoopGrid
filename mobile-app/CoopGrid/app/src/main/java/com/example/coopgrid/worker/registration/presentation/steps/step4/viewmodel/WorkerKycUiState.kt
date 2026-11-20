@@ -12,6 +12,7 @@ import com.example.coopgrid.worker.registration.presentation.steps.step4.model.P
 import com.example.coopgrid.worker.registration.presentation.steps.step4.model.WorkerKycState
 
 enum class KycDocFieldType {
+    PROFILE_PHOTO,
     FRONT_IMAGE,
     BACK_IMAGE,
     SKILL_CERTIFICATE,

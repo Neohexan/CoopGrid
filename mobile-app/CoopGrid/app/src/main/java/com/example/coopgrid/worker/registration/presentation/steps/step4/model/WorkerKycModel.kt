@@ -1,5 +1,7 @@
 package com.example.coopgrid.worker.registration.presentation.steps.step4.model
 
+import android.net.Uri
+
 // Common Identity Documents
 enum class IdentityDocType(val label: String) {
     AADHAAR("Aadhaar Card"),
@@ -12,6 +14,8 @@ enum class IdentityDocType(val label: String) {
 data class CommonIdentityKyc(
     val docType: IdentityDocType = IdentityDocType.AADHAAR,
     val docNumber: String = "",
+    val profileMediaId: String? = null,
+    val profileImageUri: Uri? = null,
     val frontImageId: String? = null,
     val backImageId: String? = null
 )

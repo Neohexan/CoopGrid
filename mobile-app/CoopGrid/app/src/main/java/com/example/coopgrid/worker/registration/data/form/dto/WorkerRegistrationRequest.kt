@@ -151,6 +151,8 @@ data class CommonIdentityKycDto(
     val docType: String,
     @SerialName("doc_number")
     val docNumber: String,
+    @SerialName("profile_image_id")
+    val profileImageId: String?,
     @SerialName("front_image_id")
     val frontImageId: String?,
     @SerialName("back_image_id")

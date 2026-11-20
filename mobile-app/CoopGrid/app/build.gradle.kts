@@ -63,6 +63,9 @@ dependencies {
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("com.google.android.gms:play-services-location:21.3.0")
 
+    implementation("io.coil-kt.coil3:coil-compose:3.6.3")
+    // Agar server/network URL se bhi image load karni hai toh network module zaroor add karein:
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.6.3")
 
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.navigation.runtime.ktx)
