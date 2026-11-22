@@ -17,7 +17,7 @@ class EmployerUserPreferences @Inject constructor(
 ) {
     companion object {
         val EMPLOYER_NAME = stringPreferencesKey("employer_name")
-        val BUSINESS_NAME = stringPreferencesKey("business_name")
+        val EMPLOYER_CATEGORY = stringPreferencesKey("employer_category")
         val EMPLOYER_PHONE = stringPreferencesKey("employer_phone")
         // 🔥 Employer Address Keys
         val FULL_ADDRESS = stringPreferencesKey("employer_full_address")
@@ -31,8 +31,8 @@ class EmployerUserPreferences @Inject constructor(
         preferences[EMPLOYER_NAME]
     }
 
-    val businessName: Flow<String?> = dataStore.data.map { preferences ->
-        preferences[BUSINESS_NAME]
+    val employerCategory: Flow<String?> = dataStore.data.map { preferences ->
+        preferences[EMPLOYER_CATEGORY]
     }
 
     val employerPhone: Flow<String?> = dataStore.data.map { preferences ->
@@ -45,15 +45,6 @@ class EmployerUserPreferences @Inject constructor(
     // ==========================================
     // 2. WRITE FUNCTIONS (Alag-Alag Flows ke liye)
     // ==========================================
-
-    /**
-     * Business ya company ka naam save karne ke liye.
-     */
-    suspend fun saveBusinessName(businessName: String) {
-        dataStore.edit { preferences ->
-            preferences[BUSINESS_NAME] = businessName
-        }
-    }
 
     /**
      * Employer ka phone number save karne ke liye.
@@ -72,6 +63,7 @@ class EmployerUserPreferences @Inject constructor(
      */
     suspend fun saveEmployerDetails(
         name: String,
+        employerCategory: String,
         state: String,
         district: String,
         block: String,
@@ -94,6 +86,7 @@ class EmployerUserPreferences @Inject constructor(
         // 3. DataStore mein save karna
         dataStore.edit { preferences ->
             preferences[EMPLOYER_NAME] = name
+            preferences[EMPLOYER_CATEGORY] = employerCategory
             preferences[FULL_ADDRESS] = fullAddressBuilder
             preferences[HALF_ADDRESS] = halfAddress
         }

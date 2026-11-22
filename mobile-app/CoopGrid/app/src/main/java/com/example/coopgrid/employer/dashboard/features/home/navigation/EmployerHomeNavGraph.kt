@@ -12,11 +12,10 @@ import androidx.navigation.navigation
 import com.example.coopgrid.employer.dashboard.features.home.ui.components.WorkerPostItemState
 import com.example.coopgrid.employer.dashboard.features.home.ui.screens.HomeScreenRoute
 import com.example.coopgrid.employer.dashboard.features.home.ui.worker_post.WorkerPostDetailRoute
-import com.example.coopgrid.employer.dashboard.features.job_post.ui.CreateJobPostRoute
+import com.example.coopgrid.employer.dashboard.features.job_post.ui.JobPostRoute
 import com.example.coopgrid.employer.dashboard.features.profile.navigation.employerProfileNavGraph
 import com.example.coopgrid.employer.dashboard.features.settings.navigation.employerSettingsNavGraph
 import com.example.coopgrid.employer.dashboard.navigation.EmployerDestination
-import com.example.coopgrid.navigation.Screen
 
 fun NavGraphBuilder.employerHomeNavGraph(
     navController: NavController,
@@ -64,9 +63,8 @@ fun NavGraphBuilder.employerHomeNavGraph(
 
         // 3. Create Job Post Screen
         composable(EmployerHomeNavigation.CreateJob.route) {
-            CreateJobPostRoute(
-                employerCategoryCode = employerCategoryCode,
-                onBackClick = { navController.popBackStack() },
+            JobPostRoute(
+                onNavigateBack = { navController.popBackStack() },
                 onSubmitSuccess = { navController.popBackStack() }
             )
         }

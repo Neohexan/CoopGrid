@@ -372,6 +372,165 @@
             "postJobCardTitle": "Hire Skilled Workers Fast",
             "postJobCardSubtitle": "Post a job requirement and get applications from verified workers near you.",
             "postJobButtonText": "Post a New Job"
+        },
+        "commonJobPost": {
+            "postingAsPrefix": "Posting as:",
+            "jobTitleLabel": "Job Title",
+            "jobTitlePlaceholder": "Enter a clear title for the work",
+            "descriptionLabel": "Job Description",
+            "descriptionPlaceholder": "Describe work details, timing, or special notes",
+            "workersCountLabel": "Workers Needed",
+            "locationLabel": "Work Location",
+            "startDateLabel": "Start Date",
+            "durationLabel": "Duration",
+            "photoLabel": "Work / Site Photo (Optional)",
+            "submitButtonText": "Post Job",
+            "errors": {
+                "titleRequired": "Please enter a job title",
+                "descriptionRequired": "Please enter job description",
+                "workersInvalid": "At least 1 worker is required",
+                "locationRequired": "Please select or enter work location",
+                "wageInvalid": "Please enter a valid amount greater than 0",
+                "wageUnitRequired": "Please select a wage unit",
+                "uploadInProgress": "Please wait until photo upload finishes"
+            }
+        },
+        "categoriesJobPost": {
+            "HOUSEHOLD": {
+                "displayName": "Household",
+                "titleHint": "e.g., Ghar ki safai ya shifting ke liye helper",
+                "wageLabel": "Payment / Wage",
+                "wageUnits": [
+                    { "code": "PER_DAY", "label": "Per Day" },
+                    { "code": "PER_HOUR", "label": "Per Hour" },
+                    { "code": "FIXED_TASK", "label": "Fixed Task" }
+                ],
+                "fields": [
+                    {
+                        "key": "workType",
+                        "label": "Work Type",
+                        "required": true,
+                        "options": ["Cleaning", "Shifting / Moving", "Gardening", "Cooking / Domestic", "Minor Repair / Helper"]
+                    },
+                    {
+                        "key": "timeSlot",
+                        "label": "Time Slot",
+                        "required": true,
+                        "options": ["Morning", "Afternoon", "Evening", "Full Day"]
+                    },
+                    {
+                        "key": "toolsProvided",
+                        "label": "Tools / Cleaning Material Provided at Home?",
+                        "required": true,
+                        "options": ["Yes", "No"]
+                    },
+                    {
+                        "key": "genderPreference",
+                        "label": "Gender Preference",
+                        "required": false,
+                        "options": ["Any", "Male", "Female"]
+                    }
+                ]
+            },
+            "FARMER": {
+                "displayName": "Farmer / Agriculture",
+                "titleHint": "e.g., Dhan katai ya buwai ke liye workers",
+                "wageLabel": "Payment / Rate",
+                "wageUnits": [
+                    { "code": "PER_DAY", "label": "Per Day" },
+                    { "code": "PER_ACRE", "label": "Per Acre" },
+                    { "code": "PER_BAG", "label": "Per Bag" },
+                    { "code": "PER_QUINTAL", "label": "Per Quintal" }
+                ],
+                "fields": [
+                    {
+                        "key": "farmWorkType",
+                        "label": "Farm Work Type",
+                        "required": true,
+                        "options": ["Sowing", "Harvesting", "Weeding", "Spraying", "Irrigation", "Tractor / Loading"]
+                    },
+                    {
+                        "key": "cropOrLandInfo",
+                        "label": "Crop / Land Details (Optional)",
+                        "required": false,
+                        "placeholder": "e.g., 2 Acre Paddy / Wheat"
+                    },
+                    {
+                        "key": "toolsArrangement",
+                        "label": "Tools / Equipment",
+                        "required": true,
+                        "options": ["Farmer Provides", "Worker Brings Own", "Manual Only"]
+                    },
+                    {
+                        "key": "foodProvided",
+                        "label": "Food / Tea Provided?",
+                        "required": false,
+                        "options": ["Yes", "No"]
+                    }
+                ]
+            },
+            "COMPANY": {
+                "displayName": "Company / Business",
+                "titleHint": "e.g., Office / shop / factory helper or staff",
+                "wageLabel": "Compensation",
+                "wageUnits": [
+                    { "code": "PER_DAY", "label": "Per Day" },
+                    { "code": "PER_HOUR", "label": "Per Hour" },
+                    { "code": "MONTHLY", "label": "Monthly" }
+                ],
+                "fields": [
+                    {
+                        "key": "roleType",
+                        "label": "Role / Department",
+                        "required": true,
+                        "options": ["Helper / Office Boy", "Delivery / Field", "Machine Operator / Tech", "Security / Housekeeping", "Back-Office"]
+                    },
+                    {
+                        "key": "experienceLevel",
+                        "label": "Skill / Experience",
+                        "required": true,
+                        "options": ["Fresher", "Basic Experience", "Skilled / Certified"]
+                    },
+                    {
+                        "key": "shiftTiming",
+                        "label": "Shift Timing",
+                        "required": true,
+                        "options": ["Day Shift", "Night Shift", "Custom Hours"]
+                    }
+                ]
+            },
+            "WHOLESALER": {
+                "displayName": "Wholesaler / Trade",
+                "titleHint": "e.g., Godown loading / unloading ya packing",
+                "wageLabel": "Rate / Wage",
+                "wageUnits": [
+                    { "code": "PER_DAY", "label": "Per Day" },
+                    { "code": "PER_BAG", "label": "Per Bag" },
+                    { "code": "PER_QUINTAL", "label": "Per Quintal" },
+                    { "code": "PER_TON", "label": "Per Ton" },
+                    { "code": "PER_KG", "label": "Per Kg" }
+                ],
+                "fields": [
+                    {
+                        "key": "tradeWorkType",
+                        "label": "Trade Work Type",
+                        "required": true,
+                        "options": ["Loading / Unloading", "Packing / Sorting", "Godown / Stock Helper", "Tempo / Delivery Helper"]
+                    },
+                    {
+                        "key": "goodsType",
+                        "label": "Goods / Material Type",
+                        "required": true,
+                        "options": ["Grains / Sacks", "Cartons / Boxes", "Construction Material", "FMCG / Fragile"]
+                    },
+                    {
+                        "key": "heavyLifting",
+                        "label": "Heavy Lifting Required?",
+                        "required": true,
+                        "options": ["Yes", "No"]
+                    }
+                ]
+            }
         }
     }
 }

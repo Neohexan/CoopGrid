@@ -25,6 +25,14 @@ class SharedEmpProfileViewModel @Inject constructor(
             initialValue = "Employer"
         )
 
+    val employerCategory: StateFlow<String> = employerPreferences.employerCategory
+        .map { it?.ifBlank { "Employer" } ?: "Employer" }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = "Employer"
+        )
+
     val employerPhone: StateFlow<String> = employerPreferences.employerPhone
         .map { it?.ifBlank { "Employer" } ?: "Employer" }
         .stateIn(

@@ -130,6 +130,7 @@ class EmpRegistrationRepository @Inject constructor(
                     userPreferences.setEmployerProfileComplete(true)
                     empPreferences.saveEmployerDetails(
                         name = requestDto.fullName,
+                        employerCategory = requestDto.category,
                         state = requestDto.address.stateName,
                         district = requestDto.address.districtName,
                         block = requestDto.address.blockName,
