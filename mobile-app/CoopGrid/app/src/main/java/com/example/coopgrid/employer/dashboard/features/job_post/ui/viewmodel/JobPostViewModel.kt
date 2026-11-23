@@ -10,6 +10,7 @@ import com.example.coopgrid.employer.dashboard.features.job_post.ui.components.C
 import com.example.coopgrid.employer.dashboard.features.job_post.ui.components.FarmerJobErrors
 import com.example.coopgrid.employer.dashboard.features.job_post.ui.components.HouseholdJobErrors
 import com.example.coopgrid.employer.dashboard.features.job_post.ui.components.WholesalerJobErrors
+import com.example.coopgrid.employer.data.local.EmployerTokenManager
 import com.example.coopgrid.employer.data.local.EmployerUserPreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -27,8 +28,9 @@ import javax.inject.Inject
 
 @HiltViewModel
 class JobPostViewModel @Inject constructor(
-    private val repository: JobPostRepository? = null,
-    employerPreferences: EmployerUserPreferences
+    private val repository: JobPostRepository,
+    private val employerTokenManager: EmployerTokenManager,
+    employerPreferences: EmployerUserPreferences,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(JobPostUiStates())
@@ -368,6 +370,8 @@ class JobPostViewModel @Inject constructor(
             return
         }
 
+        val employerId = employerTokenManager.getUserId()
+
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -377,18 +381,10 @@ class JobPostViewModel @Inject constructor(
                 )
             }
 
-            // TODO: Call repository.postJob(_uiState.value) once data layer is wired
-            val result = repository?.postJob(_uiState.value)
-            if (result == null) {
-                _uiState.update {
-                    it.copy(
-                        isSubmitting = false,
-                        submitStatus = RequestStatus.Success
-                    )
-                }
-                _effectChannel.send(JobPostEffect.JobPostedSuccess)
-                return@launch
-            }
+            val result = repository.postJob(
+                state = _uiState.value,
+                employerId = employerId
+            )
 
             result
                 .onSuccess {
@@ -398,7 +394,7 @@ class JobPostViewModel @Inject constructor(
                             submitStatus = RequestStatus.Success
                         )
                     }
-                    _effectChannel.send(JobPostEffect.JobPostedSuccess)
+                    sendEffect(JobPostEffect.JobPostedSuccess)
                 }
                 .onFailure { throwable ->
                     val errMsg = throwable.message ?: "Could not post job. Please try again."

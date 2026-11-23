@@ -125,17 +125,3 @@ sealed interface JobPostEffect {
     data class ShowMessage(val message: String) : JobPostEffect
     data object JobPostedSuccess : JobPostEffect
 }
-
-data class JobPostPayload(
-    val category: String,
-    val title: String,
-    val description: String,
-    val workersCount: Int,
-    val location: String,
-    val startDate: String,
-    val duration: String,
-    val photoMediaId: String?,
-    val wageAmount: Double,
-    val wageUnit: String,
-    val categoryDetails: Map<String, Any?>
-)
