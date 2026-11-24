@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import "./WorkerVerificationDesk.css";
 import {
   Check,
@@ -24,20 +24,11 @@ export interface ApiWorker {
   categories: string[];
   is_active: "active" | "inactive" | "pending" | "rejected" | "suspended" | string;
   created_at: string;
-  // Demo fields injected on frontend
   phone_number?: string;
-  profile_picture?: string;
+  front_image_id?: string | null;
+  profile_image_id?: string | null;
   rejection_reason?: string;
 }
-
-export const DEMO_PHOTOS = [
-  "/assets/image1.jpg",
-  "/assets/image2.jpeg",
-  "/assets/image3.jpeg",
-  "/assets/image4.jpg",
-  "/assets/image5.jpeg",
-  "/assets/image6.jpeg",
-];
 
 // Deterministic random-looking phone generator per worker ID
 export const getDemoPhone = (id: string, idx: number = 0): string => {
@@ -64,6 +55,155 @@ export const PRESET_REJECTION_REASONS = [
   "Invalid trade skill certificate",
 ];
 
+const hasNonEmptyId = (val: unknown): val is string =>
+  typeof val === "string" && val.trim().length > 0;
+
+const getInitials = (fullName: string, fallbackId: string): string => {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  }
+  if (parts.length === 1 && parts[0].length >= 2) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+  return fallbackId.slice(-3).toUpperCase();
+};
+
+// Streams media binary Blob from GET /api/media/stream/{mediaId}
+export async function streamMediaObjectUrl(mediaId: string): Promise<string> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/media/stream/${encodeURIComponent(mediaId)}`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Media stream failed (HTTP ${response.status})`);
+  }
+
+  const blob = await response.blob();
+  return URL.createObjectURL(blob);
+}
+
+interface WorkerRowAvatarProps {
+  workerId: string;
+  fullName: string;
+  directImageId?: string | null;
+}
+
+const WorkerRowAvatar: React.FC<WorkerRowAvatarProps> = ({
+  workerId,
+  fullName,
+  directImageId,
+}) => {
+  const [resolvedMediaId, setResolvedMediaId] = useState<string | null>(
+    hasNonEmptyId(directImageId) ? directImageId.trim() : null
+  );
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [hasFailed, setHasFailed] = useState(false);
+
+  // Fetch worker detail to retrieve kyc.front_image_id (or profile_image_id) if not in summary
+  useEffect(() => {
+    if (hasNonEmptyId(directImageId)) {
+      setResolvedMediaId(directImageId.trim());
+      return;
+    }
+
+    let cancelled = false;
+
+    const fetchFrontImageId = async () => {
+      try {
+        const res = await fetch(
+          `${API_BASE_URL}/api/profile/admin/workers/${encodeURIComponent(workerId)}`,
+          {
+            method: "GET",
+            headers: { Accept: "application/json" },
+            credentials: "include",
+          }
+        );
+        if (!res.ok) return;
+        const detail = await res.json().catch(() => null);
+        if (cancelled || !detail) return;
+
+        const candidateId =
+          detail?.kyc?.front_image_id ||
+          detail?.kyc?.profile_image_id ||
+          detail?.front_image_id ||
+          detail?.profile_image_id ||
+          null;
+
+        if (hasNonEmptyId(candidateId)) {
+          setResolvedMediaId(candidateId.trim());
+        }
+      } catch {
+        // Silently fall back to initials avatar
+      }
+    };
+
+    fetchFrontImageId();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [workerId, directImageId]);
+
+  // Stream image from media server using resolved front_image_id
+  useEffect(() => {
+    if (!resolvedMediaId) {
+      setImageUrl(null);
+      return;
+    }
+
+    let cancelled = false;
+    let createdUrl: string | null = null;
+    setHasFailed(false);
+
+    const loadImage = async () => {
+      try {
+        const url = await streamMediaObjectUrl(resolvedMediaId);
+        if (cancelled) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        createdUrl = url;
+        setImageUrl(url);
+      } catch {
+        if (!cancelled) {
+          setImageUrl(null);
+          setHasFailed(true);
+        }
+      }
+    };
+
+    loadImage();
+
+    return () => {
+      cancelled = true;
+      if (createdUrl) {
+        URL.revokeObjectURL(createdUrl);
+      }
+    };
+  }, [resolvedMediaId]);
+
+  return (
+    <div className="wvd-avatar">
+      {imageUrl && !hasFailed ? (
+        <img
+          src={imageUrl}
+          alt={fullName}
+          onError={() => setHasFailed(true)}
+        />
+      ) : (
+        <div className="wvd-avatar-fallback" title={fullName}>
+          {getInitials(fullName, workerId)}
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const WorkerVerificationDesk: React.FC = () => {
   const [isMounted, setIsMounted] = useState(false);
 
@@ -80,12 +220,17 @@ export const WorkerVerificationDesk: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [showActionInfoModal, setShowActionInfoModal] = useState(false);
 
-  // Reject Modal State (Supports preset selection OR custom written reason)
+  // Reject Modal State
   const [rejectModalWorker, setRejectModalWorker] = useState<ApiWorker | null>(null);
   const [selectedReasonMode, setSelectedReasonMode] = useState<string>(PRESET_REJECTION_REASONS[0]);
   const [customReasonText, setCustomReasonText] = useState<string>("");
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3500);
+  }, []);
 
   // Initialize and attach cross-tab listener for viewed workers & status updates
   useEffect(() => {
@@ -114,7 +259,7 @@ export const WorkerVerificationDesk: React.FC = () => {
     return () => window.removeEventListener("storage", handleStorageSync);
   }, []);
 
-  // 1. Fetch Workers Summary List (GET /api/profile/admin/summary/workers?skip=X&limit=10)
+  // Fetch Workers Summary List (GET /api/profile/admin/summary/workers?skip=X&limit=10)
   useEffect(() => {
     const fetchWorkers = async () => {
       setIsLoading(true);
@@ -143,9 +288,10 @@ export const WorkerVerificationDesk: React.FC = () => {
             categories: Array.isArray(apiWorker.categories) ? apiWorker.categories : [],
             is_active: String(apiWorker.is_active || "pending"),
             created_at: String(apiWorker.created_at || new Date().toISOString()),
-            // Keep demo photo placeholder & random phone number
-            phone_number: apiWorker.phone_number || getDemoPhone(String(apiWorker.user_id || `w_${idx}`), skip + idx),
-            profile_picture: apiWorker.profile_picture || DEMO_PHOTOS[(skip + idx) % DEMO_PHOTOS.length],
+            phone_number:
+              apiWorker.phone_number || getDemoPhone(String(apiWorker.user_id || `w_${idx}`), skip + idx),
+            front_image_id: apiWorker.front_image_id ?? apiWorker.kyc?.front_image_id ?? null,
+            profile_image_id: apiWorker.profile_image_id ?? apiWorker.kyc?.profile_image_id ?? null,
           }));
 
           const localStored = localStorage.getItem(LOCAL_STORAGE_WORKERS_KEY);
@@ -176,7 +322,7 @@ export const WorkerVerificationDesk: React.FC = () => {
     if (isMounted) {
       fetchWorkers();
     }
-  }, [currentPage, isMounted]);
+  }, [currentPage, isMounted, showToast]);
 
   const persistWorkerStateLocally = (updatedWorker: ApiWorker) => {
     try {
@@ -185,11 +331,6 @@ export const WorkerVerificationDesk: React.FC = () => {
       storageMap[updatedWorker.user_id] = updatedWorker;
       localStorage.setItem(LOCAL_STORAGE_WORKERS_KEY, JSON.stringify(storageMap));
     } catch {}
-  };
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
   };
 
   // Counts
@@ -240,7 +381,7 @@ export const WorkerVerificationDesk: React.FC = () => {
     showToast(`Opened ${worker.user_id} in new tab. Actions unlocked!`);
   };
 
-  // 2. Verify / Approve Worker API (PUT /api/profile/admin/workers/{worker_id}/verify)
+  // Verify / Approve Worker API (PUT /api/profile/admin/workers/{worker_id}/verify)
   const handleApprove = async (userId: string) => {
     setActionLoadingId(userId);
     try {
@@ -283,7 +424,7 @@ export const WorkerVerificationDesk: React.FC = () => {
     }
   };
 
-  // 3. Reject Worker API (PUT /api/profile/admin/workers/{worker_id}/verify)
+  // Reject Worker API (PUT /api/profile/admin/workers/{worker_id}/verify)
   const handleConfirmReject = async () => {
     if (!rejectModalWorker) return;
 
@@ -348,7 +489,7 @@ export const WorkerVerificationDesk: React.FC = () => {
       <div className="wvd-container">
         {/* Header */}
         <div className="wvd-header">
-          <h1 className="wvd-title">Worker Verification </h1>
+          <h1 className="wvd-title">Worker Verification & Safety Desk</h1>
           <p className="wvd-subtitle">
             Verify credentials, inspect profile details, and approve cooperative membership.
           </p>
@@ -450,7 +591,11 @@ export const WorkerVerificationDesk: React.FC = () => {
                 {isLoading ? (
                   <tr>
                     <td colSpan={8} style={{ textAlign: "center", padding: "40px" }}>
-                      <RefreshCw size={24} className="animate-spin" style={{ margin: "0 auto 8px auto", color: "#059669" }} />
+                      <RefreshCw
+                        size={24}
+                        className="animate-spin"
+                        style={{ margin: "0 auto 8px auto", color: "#059669" }}
+                      />
                       <p style={{ color: "#64748b", fontSize: "13px", margin: 0 }}>
                         Fetching workforce summary...
                       </p>
@@ -472,20 +617,19 @@ export const WorkerVerificationDesk: React.FC = () => {
                       year: "numeric",
                     });
 
-                    const displayPhone = worker.phone_number || getDemoPhone(worker.user_id, idx);
-                    const displayPhoto = worker.profile_picture || DEMO_PHOTOS[idx % DEMO_PHOTOS.length];
+                    const displayPhone =
+                      worker.phone_number || getDemoPhone(worker.user_id, idx);
+                    const rowImageId = worker.front_image_id || worker.profile_image_id || null;
 
                     return (
                       <tr key={worker.user_id}>
                         <td>
                           <div className="wvd-worker-id-cell">
-                            <div className="wvd-avatar">
-                              {displayPhoto ? (
-                                <img src={displayPhoto} alt={worker.full_name} />
-                              ) : (
-                                <div className="wvd-avatar-fallback">{worker.user_id.slice(-3)}</div>
-                              )}
-                            </div>
+                            <WorkerRowAvatar
+                              workerId={worker.user_id}
+                              fullName={worker.full_name}
+                              directImageId={rowImageId}
+                            />
                             <div className="wvd-id-meta">
                               <span className="wvd-id-code">{worker.user_id}</span>
                             </div>
@@ -665,7 +809,7 @@ export const WorkerVerificationDesk: React.FC = () => {
         </div>
       )}
 
-      {/* Reject Modal (Select Preset OR Write Custom Reason) */}
+      {/* Reject Modal */}
       {rejectModalWorker && (
         <div className="wvd-modal-overlay">
           <div className="wvd-modal-box">

@@ -26,7 +26,6 @@ import {
 import {
   ApiWorker as BasicApiWorker,
   PRESET_REJECTION_REASONS,
-  DEMO_PHOTOS,
   getDemoPhone,
 } from "../WorkerVerificationDesk/WorkerVerificationDesk";
 
@@ -46,7 +45,6 @@ export interface DetailedApiWorker {
   is_active: string;
   created_at: string;
   phone_number?: string;
-  profile_picture?: string;
   rejection_reason?: string | null;
   address?: {
     address_type?: string | null;
@@ -96,6 +94,7 @@ export interface DetailedApiWorker {
   kyc?: {
     doc_type?: string | null;
     doc_number?: string | null;
+    profile_image_id?: string | null;
     front_image_id?: string | null;
     back_image_id?: string | null;
     verification_status?: string | null;
@@ -116,14 +115,6 @@ const hasValue = (val: unknown): boolean => {
   if (val === null || val === undefined || val === "") return false;
   if (Array.isArray(val) && val.length === 0) return false;
   return true;
-};
-
-const getDemoPhotoById = (id: string): string => {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) {
-    hash = (hash + id.charCodeAt(i)) % DEMO_PHOTOS.length;
-  }
-  return DEMO_PHOTOS[hash];
 };
 
 // ============================================================================
@@ -180,7 +171,8 @@ export async function downloadMedia(mediaId: string, fileName = "download"): Pro
 
   const blob = await response.blob();
   const ext = getExtensionFromMime(response.headers.get("Content-Type") || blob.type);
-  const finalFileName = ext && !fileName.toLowerCase().endsWith(ext) ? `${fileName}${ext}` : fileName;
+  const finalFileName =
+    ext && !fileName.toLowerCase().endsWith(ext) ? `${fileName}${ext}` : fileName;
 
   const downloadUrl = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -362,6 +354,8 @@ interface WorkerDetailPageProps {
 export const WorkerDetailPage: React.FC<WorkerDetailPageProps> = ({ workerId, onBack }) => {
   const [isMounted, setIsMounted] = useState(false);
   const [worker, setWorker] = useState<DetailedApiWorker | null>(null);
+  const [frontImageUrl, setFrontImageUrl] = useState<string | null>(null);
+  const [isLoadingFrontImage, setIsLoadingFrontImage] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -414,7 +408,6 @@ export const WorkerDetailPage: React.FC<WorkerDetailPageProps> = ({ workerId, on
             worker_id: resolvedId,
             user_id: resolvedId,
             phone_number: data.phone_number || getDemoPhone(resolvedId),
-            profile_picture: data.profile_picture || getDemoPhotoById(resolvedId),
           };
 
           try {
@@ -443,6 +436,52 @@ export const WorkerDetailPage: React.FC<WorkerDetailPageProps> = ({ workerId, on
     fetchWorkerDetails();
   }, [workerId]);
 
+  // 3. Stream front_image_id (or profile_image_id) from media server
+  const mainProfileMediaId =
+    worker?.kyc?.front_image_id || worker?.kyc?.profile_image_id || null;
+
+  useEffect(() => {
+    if (!hasValue(mainProfileMediaId)) {
+      setFrontImageUrl(null);
+      setIsLoadingFrontImage(false);
+      return;
+    }
+
+    let cancelled = false;
+    let createdUrl: string | null = null;
+    setIsLoadingFrontImage(true);
+
+    const loadFrontProfileImage = async () => {
+      try {
+        const result = await loadMedia(String(mainProfileMediaId).trim());
+        if (cancelled) {
+          URL.revokeObjectURL(result.objectUrl);
+          return;
+        }
+        createdUrl = result.objectUrl;
+        setFrontImageUrl(result.objectUrl);
+      } catch (err) {
+        console.error("Failed to stream front_image_id profile picture:", err);
+        if (!cancelled) {
+          setFrontImageUrl(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingFrontImage(false);
+        }
+      }
+    };
+
+    loadFrontProfileImage();
+
+    return () => {
+      cancelled = true;
+      if (createdUrl) {
+        URL.revokeObjectURL(createdUrl);
+      }
+    };
+  }, [mainProfileMediaId]);
+
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
@@ -465,7 +504,8 @@ export const WorkerDetailPage: React.FC<WorkerDetailPageProps> = ({ workerId, on
         is_active: String(updates.is_active || updated.is_active),
         created_at: updated.created_at,
         phone_number: updated.phone_number,
-        profile_picture: updated.profile_picture,
+        front_image_id: updated.kyc?.front_image_id ?? null,
+        profile_image_id: updated.kyc?.profile_image_id ?? null,
         rejection_reason: updates.rejection_reason ?? updated.rejection_reason ?? undefined,
       };
       localStorage.setItem(LOCAL_STORAGE_WORKERS_KEY, JSON.stringify(storageMap));
@@ -570,8 +610,14 @@ export const WorkerDetailPage: React.FC<WorkerDetailPageProps> = ({ workerId, on
     return (
       <div className="wdp-wrapper" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div style={{ textAlign: "center" }}>
-          <RefreshCw size={32} className="animate-spin" style={{ margin: "0 auto 12px auto", color: "#059669" }} />
-          <p style={{ color: "#64748b", fontSize: "14px", margin: 0 }}>Fetching full worker profile...</p>
+          <RefreshCw
+            size={32}
+            className="animate-spin"
+            style={{ margin: "0 auto 12px auto", color: "#059669" }}
+          />
+          <p style={{ color: "#64748b", fontSize: "14px", margin: 0 }}>
+            Fetching full worker profile...
+          </p>
         </div>
       </div>
     );
@@ -609,7 +655,6 @@ export const WorkerDetailPage: React.FC<WorkerDetailPageProps> = ({ workerId, on
   // DYNAMIC TABLE BUILDERS (Only non-null fields get table headers & cells)
   // ============================================================================
 
-  // 1. Personal & Contact Overview Dynamic Columns
   const personalOverviewEntries = [
     { label: "Worker ID", value: displayId },
     { label: "Full Name", value: worker.full_name },
@@ -622,7 +667,6 @@ export const WorkerDetailPage: React.FC<WorkerDetailPageProps> = ({ workerId, on
     { label: "Registered On", value: formattedCreatedDate },
   ].filter((item) => hasValue(item.value));
 
-  // 2. Address Dynamic Columns
   const addressEntries = worker.address
     ? [
         { label: "Address Type", value: worker.address.address_type },
@@ -640,7 +684,6 @@ export const WorkerDetailPage: React.FC<WorkerDetailPageProps> = ({ workerId, on
       ].filter((item) => hasValue(item.value))
     : [];
 
-  // 3. Skills Dynamic Columns
   const skillsList = worker.skills ?? [];
   const allSkillColumns: ColumnDef<(typeof skillsList)[number]>[] = [
     { key: "primary_category", label: "Primary Category" },
@@ -659,7 +702,6 @@ export const WorkerDetailPage: React.FC<WorkerDetailPageProps> = ({ workerId, on
     skillsList.some((row) => hasValue(row[col.key]))
   );
 
-  // 4. Machinery Items Dynamic Columns
   const machineryList = worker.machinery_items ?? [];
   const allMachineryColumns: ColumnDef<(typeof machineryList)[number]>[] = [
     { key: "custom_machine_name", label: "Machine Name" },
@@ -678,7 +720,6 @@ export const WorkerDetailPage: React.FC<WorkerDetailPageProps> = ({ workerId, on
     machineryList.some((row) => hasValue(row[col.key]))
   );
 
-  // 5. Agriculture Supply Profile Dynamic Columns
   const agriEntries = worker.agri_supply_profile
     ? [
         { label: "Business Name", value: worker.agri_supply_profile.business_name },
@@ -726,7 +767,6 @@ export const WorkerDetailPage: React.FC<WorkerDetailPageProps> = ({ workerId, on
       ].filter((item) => hasValue(item.value))
     : [];
 
-  // 6. KYC Metadata Dynamic Columns (Text/Number fields)
   const kycMetadataEntries = worker.kyc
     ? [
         { label: "Document Type", value: worker.kyc.doc_type },
@@ -740,10 +780,10 @@ export const WorkerDetailPage: React.FC<WorkerDetailPageProps> = ({ workerId, on
       ].filter((item) => hasValue(item.value))
     : [];
 
-  // 7. KYC Streamable Media Items (All 7 image/doc ID fields highlighted from kyc)
   const kycMediaItems = worker.kyc
     ? [
-        { label: "ID Front Image", mediaId: worker.kyc.front_image_id },
+        { label: "Front Image (Profile Photo)", mediaId: worker.kyc.front_image_id },
+        { label: "Profile Image", mediaId: worker.kyc.profile_image_id },
         { label: "ID Back Image", mediaId: worker.kyc.back_image_id },
         { label: "Skill Certificate Image", mediaId: worker.kyc.skill_cert_image_id },
         { label: "Machinery License Photo", mediaId: worker.kyc.machinery_license_photo_id },
@@ -800,16 +840,37 @@ export const WorkerDetailPage: React.FC<WorkerDetailPageProps> = ({ workerId, on
         {/* Worker Top Card */}
         <div className="wdp-card">
           <div className="wdp-card-layout">
-            {/* Square Profile Photo */}
+            {/* Streamed Profile Picture from front_image_id with Clean Fallback */}
             <div className="wdp-photo-col">
-              <div className="wdp-photo-box">
-                {worker.profile_picture ? (
-                  <img src={worker.profile_picture} alt={worker.full_name} />
+              <div
+                className="wdp-photo-box"
+                style={frontImageUrl ? { cursor: "zoom-in" } : undefined}
+                onClick={() => {
+                  if (frontImageUrl && mainProfileMediaId) {
+                    setLightboxMedia({
+                      url: frontImageUrl,
+                      label: "Worker Profile / Front Image",
+                      mediaId: String(mainProfileMediaId),
+                    });
+                  }
+                }}
+              >
+                {isLoadingFrontImage ? (
+                  <div className="wdp-photo-fallback">
+                    <RefreshCw size={28} className="animate-spin" />
+                    <span style={{ fontSize: "11px", marginTop: "8px" }}>Loading Photo...</span>
+                  </div>
+                ) : frontImageUrl ? (
+                  <img
+                    src={frontImageUrl}
+                    alt={worker.full_name}
+                    onError={() => setFrontImageUrl(null)}
+                  />
                 ) : (
                   <div className="wdp-photo-fallback">
                     <User size={56} />
-                    <span style={{ fontSize: "12px", fontWeight: 700, marginTop: "6px" }}>
-                      {displayId}
+                    <span style={{ fontSize: "11px", fontWeight: 700, marginTop: "6px" }}>
+                      No Photo Available
                     </span>
                   </div>
                 )}
@@ -1072,9 +1133,11 @@ export const WorkerDetailPage: React.FC<WorkerDetailPageProps> = ({ workerId, on
               <span>KYC & Compliance Documentation</span>
             </h2>
 
-            {/* KYC Metadata Table */}
             {kycMetadataEntries.length > 0 && (
-              <div className="wdp-dyn-table-wrap" style={{ marginBottom: kycMediaItems.length > 0 ? "24px" : "0" }}>
+              <div
+                className="wdp-dyn-table-wrap"
+                style={{ marginBottom: kycMediaItems.length > 0 ? "24px" : "0" }}
+              >
                 <table className="wdp-dyn-table">
                   <thead>
                     <tr>
@@ -1094,10 +1157,17 @@ export const WorkerDetailPage: React.FC<WorkerDetailPageProps> = ({ workerId, on
               </div>
             )}
 
-            {/* Streamed Media Gallery (/api/media/stream/{mediaId}) */}
             {kycMediaItems.length > 0 && (
               <div className="wdp-media-section">
-                <h3 className="wdp-dyn-title" style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "12px" }}>
+                <h3
+                  className="wdp-dyn-title"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    marginBottom: "12px",
+                  }}
+                >
                   <ImageIcon size={15} color="#059669" />
                   <span>Uploaded Verification Media ({kycMediaItems.length})</span>
                 </h3>
@@ -1123,14 +1193,8 @@ export const WorkerDetailPage: React.FC<WorkerDetailPageProps> = ({ workerId, on
 
       {/* Lightbox Modal for Fullscreen Media Inspection */}
       {lightboxMedia && (
-        <div
-          className="wvd-modal-overlay"
-          onClick={() => setLightboxMedia(null)}
-        >
-          <div
-            className="wdp-lightbox-box"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <div className="wvd-modal-overlay" onClick={() => setLightboxMedia(null)}>
+          <div className="wdp-lightbox-box" onClick={(e) => e.stopPropagation()}>
             <div className="wdp-lightbox-header">
               <div>
                 <h3 className="wvd-modal-title">{lightboxMedia.label}</h3>
@@ -1176,7 +1240,7 @@ export const WorkerDetailPage: React.FC<WorkerDetailPageProps> = ({ workerId, on
         </div>
       )}
 
-      {/* Reject Modal (Select Preset OR Write Custom Reason) */}
+      {/* Reject Modal */}
       {showRejectModal && (
         <div className="wvd-modal-overlay">
           <div className="wvd-modal-box">
