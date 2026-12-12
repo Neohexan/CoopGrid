@@ -28,6 +28,8 @@ data class WorkerPostUiState(
     val selectedRateUnitId: String = "",
     val selectedAvailabilityId: String = "TODAY",
     val locationText: String = "",
+    val latitude: Double = 0.0,
+    val longitude: Double = 0.0,
     val selectedPhotoUri: Uri? = null,
     val uploadedPhotoMediaId: String? = null,
     val isPhotoUploading: Boolean = false,

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -28,6 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -41,7 +44,6 @@ import com.example.coopgrid.worker.dashboard.features.post_services.post.viewmod
 import com.example.coopgrid.worker.dashboard.features.post_services.post.viewmodel.WorkerPostUiState
 import com.example.coopgrid.worker.dashboard.features.post_services.strings.OptionItem
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkerPostScreen(
     state: WorkerPostUiState,
@@ -57,13 +59,20 @@ fun WorkerPostScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets.statusBars,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface
+                ),
                 title = {
                     Text(
                         text = state.config.screenTitle,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
                     )
                 }
             )
@@ -79,7 +88,7 @@ fun WorkerPostScreen(
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .imePadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
                 ) {
                     Button(
                         onClick = { onEvent(WorkerPostEvent.SubmitClicked) },
@@ -87,7 +96,7 @@ fun WorkerPostScreen(
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
+                            .height(48.dp)
                     ) {
                         if (state.isSubmitting) {
                             CircularProgressIndicator(
@@ -114,10 +123,9 @@ fun WorkerPostScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-
             if (!state.generalError.isNullOrBlank()) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
@@ -132,14 +140,6 @@ fun WorkerPostScreen(
                     )
                 }
             }
-
-            CommonWorkerPostSection(
-                state = state,
-                config = state.config.common,
-                rateUnits = activeRateUnits,
-                onEvent = onEvent,
-                onPickPhotoClick = onPickPhotoClick
-            )
 
             when (state.selectedCategory) {
                 WorkerPostCategory.SKILLED_WORKER -> {
@@ -167,15 +167,15 @@ fun WorkerPostScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            CommonWorkerPostSection(
+                state = state,
+                config = state.config.common,
+                rateUnits = activeRateUnits,
+                onEvent = onEvent,
+                onPickPhotoClick = onPickPhotoClick
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
-
-private fun String.toWorkerPostCategoryOrNull(): WorkerPostCategory? =
-    when (this.uppercase()) {
-        "SKILLED_WORKER" -> WorkerPostCategory.SKILLED_WORKER
-        "MACHINERY_RENTAL" -> WorkerPostCategory.MACHINERY_RENTAL
-        "AGRI_SUPPLIES" -> WorkerPostCategory.AGRI_SUPPLIES
-        else -> null
-    }

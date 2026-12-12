@@ -40,7 +40,11 @@ data class CommonPostConfig(
     val offerPricePlaceholder: String = "",
     val rateUnitLabel: String = "Rate Per",
     val availabilityLabel: String = "Available When",
-    val availabilityOptions: List<OptionItem> = emptyList(),
+    val availabilityOptions: List<OptionItem> = listOf(
+        OptionItem(id = "TODAY", label = "Today"),
+        OptionItem(id = "TOMORROW", label = "Tomorrow"),
+        OptionItem(id = "THIS_WEEK", label = "This Week")
+    ),
     val locationLabel: String = "Location",
     val locationPlaceholder: String = "",
     val photoSectionTitle: String = "Add Photo",
@@ -59,7 +63,11 @@ data class SkilledWorkerConfig(
     val sectionTitle: String = "Skilled Work Details",
     val skillLabel: String = "Skill",
     val noSavedSkillsText: String = "",
-    val rateUnits: List<OptionItem> = emptyList(),
+    val rateUnits: List<OptionItem> = listOf(
+        OptionItem(id = "PER_DAY", label = "Per Day"),
+        OptionItem(id = "PER_HOUR", label = "Per Hour"),
+        OptionItem(id = "PER_JOB", label = "Per Job")
+    ),
     val profileExperienceLabel: String = "Experience",
     val profileRadiusLabel: String = "Service Radius",
     val radiusOverrideHint: String = "",
@@ -79,7 +87,11 @@ data class MachineryRentalConfig(
     val noSavedMachinesText: String = "",
     val manualMachineLabel: String = "Machine Name",
     val manualMachinePlaceholder: String = "",
-    val rateUnits: List<OptionItem> = emptyList(),
+    val rateUnits: List<OptionItem> = listOf(
+        OptionItem(id = "PER_HOUR", label = "Per Hour"),
+        OptionItem(id = "PER_DAY", label = "Per Day"),
+        OptionItem(id = "PER_ACRE", label = "Per Acre")
+    ),
     val operatorIncludedLabel: String = "Operator Included",
     val operatorYesLabel: String = "Yes",
     val operatorNoLabel: String = "No",
@@ -103,8 +115,16 @@ data class AgriSuppliesConfig(
     val quantityLabel: String = "Available Quantity",
     val quantityPlaceholder: String = "",
     val quantityUnitLabel: String = "Unit",
-    val quantityUnits: List<OptionItem> = emptyList(),
-    val rateUnits: List<OptionItem> = emptyList(),
+    val quantityUnits: List<OptionItem> = listOf(
+        OptionItem(id = "KG", label = "kg"),
+        OptionItem(id = "QUINTAL", label = "Quintal"),
+        OptionItem(id = "BAG", label = "Bag")
+    ),
+    val rateUnits: List<OptionItem> = listOf(
+        OptionItem(id = "PER_KG", label = "Per kg"),
+        OptionItem(id = "PER_QUINTAL", label = "Per Quintal"),
+        OptionItem(id = "PER_BAG", label = "Per Bag")
+    ),
     val fulfillmentLabel: String = "Delivery / Pickup",
     val fulfillmentOptions: List<OptionItem> = emptyList(),
     val validation: AgriValidationConfig = AgriValidationConfig()

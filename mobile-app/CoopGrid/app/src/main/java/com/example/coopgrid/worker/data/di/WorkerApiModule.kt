@@ -1,6 +1,7 @@
 package com.example.coopgrid.worker.data.di
 
 
+import com.example.coopgrid.worker.dashboard.features.post_services.post.data.remote.WorkerPostApiService
 import com.example.coopgrid.worker.data.apiservice.ApiService
 import com.example.coopgrid.worker.registration.data.auth.WorkerAuthApiService
 import com.example.coopgrid.worker.registration.data.form.WorkerFormApiService
@@ -37,5 +38,13 @@ object WorkerApiModule {
         @WorkerNetwork retrofit: Retrofit // 👈 Injects Worker-annotated Retrofit
     ): WorkerFormApiService {
         return retrofit.create(WorkerFormApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideWorkerPostApiService(
+        @WorkerNetwork retrofit: Retrofit // 👈 Injects Worker-annotated Retrofit
+    ): WorkerPostApiService {
+        return retrofit.create(WorkerPostApiService::class.java)
     }
 }
