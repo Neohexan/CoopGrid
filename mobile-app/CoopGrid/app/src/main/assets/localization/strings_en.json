@@ -217,6 +217,132 @@
             "fillRequiredKycError": "Please upload required document photos to proceed",
             "backPhotoRequiredError": "Back photo is required",
             "frontPhotoRequiredError": "Front photo is required"
+        },
+        "categoriesJobPost": {
+            "screenTitle": "Create Availability & Offer Post",
+            "submitButtonText": "Publish Offer Post",
+            "submittingButtonText": "Publishing...",
+            "categories": [
+                {
+                    "id": "SKILLED_WORKER",
+                    "label": "Skilled Worker",
+                    "subtitle": "Offer your work & service slot"
+                },
+                {
+                    "id": "MACHINERY_RENTAL",
+                    "label": "Machinery / Equipment",
+                    "subtitle": "Rent out your tractor or tools"
+                },
+                {
+                    "id": "AGRI_SUPPLIES",
+                    "label": "Agri Supplies / Produce",
+                    "subtitle": "Sell crops, seeds, or farm stock"
+                }
+            ],
+            "common": {
+                "titleLabel": "Title",
+                "titlePlaceholder": "e.g., Available Today at Offer Rate",
+                "descriptionLabel": "Description",
+                "descriptionPlaceholder": "Write full details about work, machine, or stock...",
+                "pricingSectionTitle": "Offer Pricing",
+                "originalPriceLabel": "Normal Price (₹)",
+                "originalPricePlaceholder": "e.g., 700",
+                "offerPriceLabel": "Offer Price (₹)",
+                "offerPricePlaceholder": "e.g., 500",
+                "rateUnitLabel": "Rate Per",
+                "availabilityLabel": "Available When",
+                "availabilityOptions": [
+                    { "id": "NOW", "label": "Right Now" },
+                    { "id": "TODAY", "label": "Today" },
+                    { "id": "TOMORROW", "label": "Tomorrow" }
+                ],
+                "locationLabel": "Location",
+                "locationPlaceholder": "Village, Ward, or Landmark",
+                "photoSectionTitle": "Add Photo (Optional)",
+                "photoUploadHint": "Upload work, machine, or stock photo",
+                "photoUploadingText": "Uploading photo...",
+                "validation": {
+                    "titleRequired": "Please enter a title",
+                    "descriptionRequired": "Please enter a description",
+                    "offerPriceRequired": "Please enter offer price",
+                    "invalidOfferPrice": "Offer price cannot be higher than normal price",
+                    "locationRequired": "Please enter location",
+                    "photoStillUploading": "Please wait until photo upload finishes"
+                }
+            },
+            "skilledWorker": {
+                "sectionTitle": "Skilled Work Details",
+                "skillLabel": "Skill / Work Type",
+                "noSavedSkillsText": "No verified skills found in your profile.",
+                "rateUnits": [
+                    { "id": "PER_DAY", "label": "Per Day" },
+                    { "id": "PER_HOUR", "label": "Per Hour" },
+                    { "id": "PER_VISIT", "label": "Per Visit" },
+                    { "id": "FIXED", "label": "Fixed Offer" }
+                ],
+                "profileExperienceLabel": "Profile Experience",
+                "profileRadiusLabel": "Service Radius",
+                "radiusOverrideHint": "Using your profile radius",
+                "validation": {
+                    "skillRequired": "Please select a skill from your profile"
+                }
+            },
+            "machineryRental": {
+                "sectionTitle": "Machinery / Equipment Details",
+                "savedMachinesLabel": "Select From Your Saved Machines",
+                "savedMachinesHelper": "Loaded from your profile (up to 5 machines)",
+                "noSavedMachinesText": "No saved machines found in profile. Enter machine name below:",
+                "manualMachineLabel": "Machine / Equipment Name",
+                "manualMachinePlaceholder": "e.g., Tractor with Rotavator",
+                "rateUnits": [
+                    { "id": "PER_HOUR", "label": "Per Hour" },
+                    { "id": "PER_DAY", "label": "Per Day" },
+                    { "id": "PER_ACRE", "label": "Per Acre" },
+                    { "id": "PER_TRIP", "label": "Per Trip" }
+                ],
+                "operatorIncludedLabel": "Operator Included",
+                "operatorYesLabel": "Yes (With Operator)",
+                "operatorNoLabel": "No (Machine Only)",
+                "fuelIncludedLabel": "Diesel / Fuel Included",
+                "fuelYesLabel": "Included",
+                "fuelNoLabel": "Renter Pays Fuel",
+                "validation": {
+                    "machineRequired": "Please select or enter a machine"
+                }
+            },
+            "agriSupplies": {
+                "sectionTitle": "Agri Supplies / Produce Details",
+                "itemNameLabel": "Crop / Supply Item Name",
+                "noSavedItemsText": "No verified agri items found in your profile.",
+                "quantityLabel": "Available Quantity",
+                "quantityPlaceholder": "e.g., 25",
+                "quantityUnitLabel": "Quantity Unit",
+                "quantityUnits": [
+                    { "id": "KG", "label": "Kg" },
+                    { "id": "QUINTAL", "label": "Quintal" },
+                    { "id": "TON", "label": "Ton" },
+                    { "id": "BAG", "label": "Bag" },
+                    { "id": "CRATE", "label": "Crate / Box" },
+                    { "id": "LITER", "label": "Liter" }
+                ],
+                "rateUnits": [
+                    { "id": "PER_KG", "label": "Per Kg" },
+                    { "id": "PER_QUINTAL", "label": "Per Quintal" },
+                    { "id": "PER_BAG", "label": "Per Bag" },
+                    { "id": "PER_CRATE", "label": "Per Crate" },
+                    { "id": "PER_LITER", "label": "Per Liter" }
+                ],
+                "fulfillmentLabel": "Delivery / Pickup Option",
+                "fulfillmentOptions": [
+                    { "id": "SELF_PICKUP", "label": "Buyer Pickup Only" },
+                    { "id": "LOCAL_DELIVERY", "label": "Local Delivery Available" },
+                    { "id": "BOTH", "label": "Pickup & Delivery Both" }
+                ],
+                "validation": {
+                    "itemNameRequired": "Please select a crop or supply item",
+                    "quantityRequired": "Please enter available quantity"
+                }
+            }
         }
     },
     "employerFlow": {
