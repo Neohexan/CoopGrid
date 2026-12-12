@@ -18,25 +18,25 @@ interface WorkerPostApiService {
 
     // --- Create & Media Upload ---
 
-    @POST("api/v1/worker-posts")
+    @POST("post/workers/worker-posts")
     suspend fun createWorkerPost(
         @Body request: CreateWorkerPostRequestDto
     ): Response<WorkerPostResponseDto>
 
     @Multipart
-    @POST("api/v1/worker-posts/media")
+    @POST("post/workers/worker-posts/media")
     suspend fun uploadPostPhoto(
         @Part file: MultipartBody.Part
     ): Response<UploadedMediaResponseDto>
 
     // --- Read (Single & Lists) ---
 
-    @GET("api/v1/worker-posts/{postId}")
+    @GET("post/workers/worker-posts/{postId}")
     suspend fun getWorkerPostById(
         @Path("postId") postId: String
     ): Response<WorkerPostResponseDto>
 
-    @GET("api/v1/worker-posts/me")
+    @GET("post/workers/worker-posts/me")
     suspend fun getMyWorkerPosts(
         @Query("category") category: String? = null,
         @Query("status") status: String? = null,
@@ -44,7 +44,7 @@ interface WorkerPostApiService {
         @Query("page_size") pageSize: Int = 20
     ): Response<WorkerPostListResponseDto>
 
-    @GET("api/v1/worker-posts")
+    @GET("post/workers/worker-posts")
     suspend fun getWorkerPostsFeed(
         @Query("category") category: String? = null,
         @Query("availability_id") availabilityId: String? = null,
@@ -55,19 +55,19 @@ interface WorkerPostApiService {
 
     // --- Update, Status & Delete ---
 
-    @PUT("api/v1/worker-posts/{postId}")
+    @PUT("post/workers/worker-posts/{postId}")
     suspend fun updateWorkerPost(
         @Path("postId") postId: String,
         @Body request: UpdateWorkerPostRequestDto
     ): Response<WorkerPostResponseDto>
 
-    @PATCH("api/v1/worker-posts/{postId}/status")
+    @PATCH("post/workers/worker-posts/{postId}/status")
     suspend fun updateWorkerPostStatus(
         @Path("postId") postId: String,
         @Body request: UpdatePostStatusRequestDto
     ): Response<WorkerPostResponseDto>
 
-    @DELETE("api/v1/worker-posts/{postId}")
+    @DELETE("post/workers/worker-posts/{postId}")
     suspend fun deleteWorkerPost(
         @Path("postId") postId: String
     ): Response<ApiActionResponseDto>
