@@ -75,6 +75,7 @@ fun WorkerFormState.toRegistrationRequest(): WorkerRegistrationRequest {
             commonIdentity = CommonIdentityKycDto(
                 docType = kyc.commonIdentity.docType.name,
                 docNumber = kyc.commonIdentity.docNumber,
+                profileImageId = kyc.commonIdentity.profileMediaId,
                 frontImageId = kyc.commonIdentity.frontImageId,
                 backImageId = kyc.commonIdentity.backImageId
             ),

@@ -21,6 +21,7 @@ data class WorkerKycState(
 
 data class CommonIdentityErrors(
     val docNumberError: String? = null,
+    val profileImageError: String? = null,
     val frontImageError: String? = null,
     val backImageError: String? = null
 )

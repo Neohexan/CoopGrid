@@ -36,6 +36,7 @@ import com.example.coopgrid.worker.registration.presentation.steps.step4.compone
 import com.example.coopgrid.worker.registration.presentation.steps.step4.components.DocumentUploadCard
 import com.example.coopgrid.worker.registration.presentation.steps.step4.components.MachineryRentalKycCard
 import com.example.coopgrid.worker.registration.presentation.steps.step4.components.PersonalSkillKycCard
+import com.example.coopgrid.worker.registration.presentation.steps.step4.components.ProfilePhotoUploadCard
 import com.example.coopgrid.worker.registration.presentation.steps.step4.model.AgriSupplyKyc
 import com.example.coopgrid.worker.registration.presentation.steps.step4.model.CommonIdentityErrors
 import com.example.coopgrid.worker.registration.presentation.steps.step4.model.CommonIdentityKyc
@@ -93,7 +94,18 @@ fun WorkerKycContent(
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            // 🔥 YAHAN RAKHEIN: KYC Card se theek pehle, center-aligned
+            ProfilePhotoUploadCard(
+                title = strings.profilePhotoLabel,
+                profileMediaId = kycState.commonIdentity.profileMediaId,
+                profileImageModel = kycState.commonIdentity.profileImageUri,
+                isUploading = isFrontUploading, // Ya profile photo ka dedicated uploading boolean
+                errorMessage = identityErrors.profileImageError,
+                onClick = {
+                    onImageSelected(KycDocFieldType.PROFILE_PHOTO)
+                },
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
 
             // 1. COMMON PERSONAL IDENTITY KYC CARD
             Card(

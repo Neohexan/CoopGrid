@@ -15,6 +15,7 @@ data class WorkerKyc(
     val commonIdentityTitle: String = "",
     val selectDocTypeLabel: String = "",
     val enterDocNumberHint: String = "",
+    val profilePhotoLabel: String = "Passport size photo upload kare",
     val frontDocPhotoLabel: String = "",
     val backDocPhotoLabel: String = "",
 

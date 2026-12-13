@@ -1,5 +1,6 @@
 package com.example.coopgrid.employer.data.di
 
+import com.example.coopgrid.employer.dashboard.features.job_post.data.JobPostApiService
 import com.example.coopgrid.employer.registration.data.auth.EmployerAuthApiService
 import com.example.coopgrid.employer.registration.data.details.EmpApiRgtService
 import dagger.Module
@@ -28,6 +29,14 @@ object EmpApiModule {
         @EmployerNetwork retrofit: Retrofit
     ): EmpApiRgtService {
         return retrofit.create(EmpApiRgtService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideJobPostApiService(
+        @EmployerNetwork retrofit: Retrofit
+    ): JobPostApiService {
+        return retrofit.create(JobPostApiService::class.java)
     }
 
 }

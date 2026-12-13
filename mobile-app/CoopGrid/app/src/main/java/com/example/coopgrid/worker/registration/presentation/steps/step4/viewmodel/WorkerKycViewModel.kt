@@ -115,7 +115,7 @@ class WorkerKycViewModel @Inject constructor(
                 uploadResult.onSuccess { mediaId ->
                     withContext(Dispatchers.Main) {
                         // 4. Update state with actual server URL
-                        updateFieldUri(fieldType, mediaId)
+                        updateFieldUri(fieldType,uri,mediaId)
                         setLoading(fieldType, false)
                     }
                 }.onFailure { error ->
@@ -151,10 +151,13 @@ class WorkerKycViewModel @Inject constructor(
         }
     }
 
-    private fun updateFieldUri(fieldType: KycDocFieldType, mediaId: String) {
+    private fun updateFieldUri(fieldType: KycDocFieldType, uri: Uri, mediaId: String) {
         _uiState.update { state ->
             val currentKyc = state.kycState
             val updatedKyc = when (fieldType) {
+                KycDocFieldType.PROFILE_PHOTO -> currentKyc.copy(
+                    commonIdentity = currentKyc.commonIdentity.copy(profileMediaId = mediaId, profileImageUri = uri)
+                )
                 KycDocFieldType.FRONT_IMAGE -> currentKyc.copy(
                     commonIdentity = currentKyc.commonIdentity.copy(frontImageId = mediaId)
                 )
