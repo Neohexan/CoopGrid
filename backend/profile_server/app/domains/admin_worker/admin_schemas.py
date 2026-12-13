@@ -87,6 +87,7 @@ class AdminAddressResponseDto(BaseModel):
 class AdminKycResponseDto(BaseModel):
     doc_type: str
     doc_number: str
+    profile_image_id: Optional[str] = None
     front_image_id: Optional[str] = None
     back_image_id: Optional[str] = None
     verification_status: str

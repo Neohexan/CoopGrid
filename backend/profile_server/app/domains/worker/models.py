@@ -179,12 +179,14 @@ class WorkerIdentityKyc(BaseWorker):
     )
     doc_type = Column(String(50), nullable=False, comment="AADHAAR, VOTER_ID, PAN, DRIVING_LICENSE")
     doc_number = Column(String(100), nullable=False)
+    profile_image_id = Column(String(255), nullable=True)
     front_image_id = Column(String(255), nullable=True)
     back_image_id = Column(String(255), nullable=True)
     # WorkerProfile model ke andar ye fields add kar lijiye:
     verification_status = Column(String(30), default="PENDING", nullable=False, comment="PENDING, VERIFIED, REJECTED")
     rejection_reason = Column(String, nullable=True, comment="Reason provided by admin if KYC/verification is rejected")
     verified_by_admin_id = Column(String(64), nullable=True, comment="Admin ID who verified or rejected this worker")
+    verified_at = Column(DateTime, nullable=True, comment="Timestamp when the verification was completed")
     created_at = Column(DateTime, default=datetime.utcnow)
 
     worker = relationship("WorkerProfile", back_populates="identity_kyc")

@@ -135,6 +135,7 @@ async def create_worker_profile(
             user_id=user_id,
             doc_type=request.kyc.common_identity.doc_type,
             doc_number=request.kyc.common_identity.doc_number,
+            profile_image_id=request.kyc.common_identity.profile_image_id,
             front_image_id=request.kyc.common_identity.front_image_id,
             back_image_id=request.kyc.common_identity.back_image_id,
         )

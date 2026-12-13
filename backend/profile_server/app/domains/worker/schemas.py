@@ -82,6 +82,7 @@ class WorkerAddressDto(BaseModel):
 class CommonIdentityKycDto(BaseModel):
     doc_type: str = Field(...)
     doc_number: str = Field(...)
+    profile_image_id: Optional[str] = Field(None)
     front_image_id: Optional[str] = Field(None)
     back_image_id: Optional[str] = Field(None)
 
