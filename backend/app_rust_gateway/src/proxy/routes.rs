@@ -71,30 +71,60 @@ pub fn protected_services_router(config: AppConfig) -> Router<AppConfig> {
         // Base route: /profile -> Downstream /profile ya /
         .route(
             "/profile",
-            any(|State(cfg): State<AppConfig>, req: Request<Body>| async move {
-                proxy_handler(&cfg.profile_service_url, "/profile", req).await
-            }),
+            any(
+                |State(cfg): State<AppConfig>, req: Request<Body>| async move {
+                    proxy_handler(&cfg.profile_service_url, "/profile", req).await
+                },
+            ),
         )
         // Sub-routes: /profile/me, /profile/settings, etc.
         .route(
             "/profile/*path",
-            any(|State(cfg): State<AppConfig>, req: Request<Body>| async move {
-                info!(
-                    target: "gateway::routes",
-                    method = %req.method(),
-                    uri = %req.uri(),
-                    target_service = "Profile-Service (Python Port 8004)",
-                    "🔑 [JWT PASSED] Forwarding enriched request to Profile Microservice"
-                );
-                proxy_handler(&cfg.profile_service_url, "/profile", req).await
-            }),
+            any(
+                |State(cfg): State<AppConfig>, req: Request<Body>| async move {
+                    info!(
+                        target: "gateway::routes",
+                        method = %req.method(),
+                        uri = %req.uri(),
+                        target_service = "Profile-Service (Python Port 8004)",
+                        "🔑 [JWT PASSED] Forwarding enriched request to Profile Microservice"
+                    );
+                    proxy_handler(&cfg.profile_service_url, "/profile", req).await
+                },
+            ),
+        )
+        .route(
+            "/post",
+            any(
+                |State(cfg): State<AppConfig>, req: Request<Body>| async move {
+                    proxy_handler(&cfg.post_service_url, "/post", req).await
+                },
+            ),
+        )
+        // Sub-routes: /profile/me, /profile/settings, etc.
+        .route(
+            "/post/*path",
+            any(
+                |State(cfg): State<AppConfig>, req: Request<Body>| async move {
+                    info!(
+                        target: "gateway::routes",
+                        method = %req.method(),
+                        uri = %req.uri(),
+                        target_service = "Post-Service (Python Port 8005)",
+                        "🔑 [JWT PASSED] Forwarding enriched request to Post Microservice"
+                    );
+                    proxy_handler(&cfg.post_service_url, "/post", req).await
+                },
+            ),
         )
         // Media Microservice Protected Routes (Audio/Video Streaming & Storage)
         .route(
             "/media/*path",
-            any(|State(cfg): State<AppConfig>, req: Request<Body>| async move {
-                proxy_handler(&cfg.media_service_url, "/media", req).await
-            }),
+            any(
+                |State(cfg): State<AppConfig>, req: Request<Body>| async move {
+                    proxy_handler(&cfg.media_service_url, "/media", req).await
+                },
+            ),
         )
         // Layer enforcement: Sirf is Router tree par JWT Interceptor run hoga
         .layer(middleware::from_fn_with_state(
