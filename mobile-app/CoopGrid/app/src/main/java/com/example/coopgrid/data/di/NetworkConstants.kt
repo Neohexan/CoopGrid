@@ -1,16 +1,19 @@
 package com.example.coopgrid.data.di
-
+import com.example.coopgrid.BuildConfig
 
 object NetworkConstants {
     // 1. Agar local test kar rahe hain toh false, Cloudflare domain ke liye TRUE
     private const val IS_TUNNEL = true
 
     // 2. IP aur Tunnel Domains
-    private const val LOCAL_HOST = "172.30.6.58"
-    private const val TUNNEL_DOMAIN = "app-api.neohexane.com" // 👈 Yahan domain (bina http/https aur port ke)
+    val LOCAL_HOST: String
+        get() = BuildConfig.LOCAL_HOST
 
-    // 3. Ports (const hatakar sirf val use karenge)
-    private val PORT = if (IS_TUNNEL) "" else "8001" // ya "8001" jo bhi server host par ho
+    val TUNNEL_DOMAIN: String
+        get() = BuildConfig.TUNNEL_DOMAIN
+
+    val PORT: String
+        get() = if (IS_TUNNEL) "" else BuildConfig.LOCAL_PORT
 
     // 4. Schemes (const hatakar sirf val)
     private val HTTP_SCHEME = if (IS_TUNNEL) "https" else "http"
