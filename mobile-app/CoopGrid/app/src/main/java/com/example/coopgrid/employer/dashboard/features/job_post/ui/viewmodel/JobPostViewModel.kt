@@ -12,6 +12,8 @@ import com.example.coopgrid.employer.dashboard.features.job_post.ui.components.H
 import com.example.coopgrid.employer.dashboard.features.job_post.ui.components.WholesalerJobErrors
 import com.example.coopgrid.employer.data.local.EmployerTokenManager
 import com.example.coopgrid.employer.data.local.EmployerUserPreferences
+import com.example.coopgrid.employer.data.repo.EmpMediaUploader
+import com.example.coopgrid.worker.data.repo.MediaUploader
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +32,7 @@ import javax.inject.Inject
 class JobPostViewModel @Inject constructor(
     private val repository: JobPostRepository,
     private val employerTokenManager: EmployerTokenManager,
+    private val mediaUploader: EmpMediaUploader,
     employerPreferences: EmployerUserPreferences,
 ) : ViewModel() {
 
@@ -324,16 +327,12 @@ class JobPostViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            // TODO: Call repository.uploadJobPhoto(context, uri) once data layer is wired
-            val result = repository?.uploadJobPhoto(context, uri)
-            if (result == null) {
-                _uiState.update {
-                    it.copy(commonState = it.commonState.copy(isPhotoUploading = false))
-                }
-                return@launch
-            }
+            val uploadResult = mediaUploader.compressAndUpload(
+                uri = uri,
+                contextLabel = "EMP_POST"
+            )
 
-            result
+            uploadResult
                 .onSuccess { mediaId ->
                     _uiState.update {
                         it.copy(
