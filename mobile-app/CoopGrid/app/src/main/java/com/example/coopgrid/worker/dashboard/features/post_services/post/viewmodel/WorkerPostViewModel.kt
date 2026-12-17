@@ -11,6 +11,7 @@ import com.example.coopgrid.worker.dashboard.features.post_services.post.data.ma
 import com.example.coopgrid.worker.dashboard.features.post_services.post.ui.WorkerPostEffect
 import com.example.coopgrid.worker.dashboard.features.post_services.strings.WorkerPostConfig
 import com.example.coopgrid.worker.data.local.WorkerTokenManager
+import com.example.coopgrid.worker.data.repo.MediaUploader
 import com.example.coopgrid.worker.registration.data.form.local.dao.WorkerDao
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -51,6 +52,7 @@ data class VerifiedProviderProfile(
 class WorkerPostViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
     private val workerTokenManager: WorkerTokenManager,
+    private val mediaUploader: MediaUploader,
     private val workerDao: WorkerDao,
     private val repository: WorkerPostRepository
 ) : ViewModel() {
@@ -271,45 +273,32 @@ class WorkerPostViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            val part = withContext(Dispatchers.IO) { buildPhotoMultipartPart(uri) }
-            if (part == null) {
-                _uiState.update {
-                    it.copy(
-                        isPhotoUploading = false,
-                        generalError = it.config.common.validation.photoStillUploading
-                    )
-                }
-                return@launch
-            }
+            val uploadResult = mediaUploader.compressAndUpload(
+                uri = uri,
+                contextLabel = "WORKER_POST"
+            )
 
-            when (val result = repository.uploadPostPhoto(part)) {
-                is WorkerPostResult.Success -> {
+            uploadResult
+                .onSuccess { mediaId ->
                     _uiState.update {
-                        it.copy(uploadedPhotoMediaId = result.data.mediaId, isPhotoUploading = false)
+                        it.copy(
+                            uploadedPhotoMediaId = mediaId,
+                            isPhotoUploading = false
+                        )
                     }
                 }
-
-                is WorkerPostResult.Error -> {
-                    _uiState.update { it.copy(isPhotoUploading = false, generalError = result.message) }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            uploadedPhotoMediaId = null,
+                            isPhotoUploading = false,
+                            generalError = error.localizedMessage ?: "Photo upload failed"
+                        )
+                    }
                 }
-            }
         }
     }
 
-    private fun buildPhotoMultipartPart(uri: Uri): MultipartBody.Part? {
-        val resolver = appContext.contentResolver
-        val mimeType = resolver.getType(uri) ?: "image/jpeg"
-        val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
-        if (bytes.isEmpty()) return null
-
-        val extension = when {
-            mimeType.contains("png", ignoreCase = true) -> "png"
-            mimeType.contains("webp", ignoreCase = true) -> "webp"
-            else -> "jpg"
-        }
-        val requestBody = bytes.toRequestBody(mimeType.toMediaTypeOrNull())
-        return MultipartBody.Part.createFormData("file", "post_photo.$extension", requestBody)
-    }
 
     private fun submitPost() {
         val current = _uiState.value
@@ -323,18 +312,29 @@ class WorkerPostViewModel @Inject constructor(
         if (!validateForm(current)) return
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, generalError = null) }
-            when (val result = repository.createWorkerPost(_uiState.value)) {
-                is WorkerPostResult.Success -> {
-                    _uiState.update { it.copy(isSubmitting = false) }
-                    _effects.send(WorkerPostEffect.PostCreated(result.data.id))
-                }
+            val currentState = _uiState.value
+            val workerId = workerTokenManager.getUserId()
 
-                is WorkerPostResult.Error -> {
-                    _uiState.update { it.copy(isSubmitting = false, generalError = result.message) }
+            _uiState.update { it.copy(isSubmitting = true, generalError = null) }
+
+            repository.createWorkerPost(
+                uiState = currentState,
+                workerId = workerId
+            )
+                .onSuccess { entity ->
+                    _uiState.update { it.copy(isSubmitting = false) }
+                    _effects.send(WorkerPostEffect.PostCreated(entity.postId))
                 }
-            }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            generalError = error.localizedMessage ?: "Failed to create post"
+                        )
+                    }
+                }
         }
+
     }
 
     private fun validateForm(state: WorkerPostUiState): Boolean {

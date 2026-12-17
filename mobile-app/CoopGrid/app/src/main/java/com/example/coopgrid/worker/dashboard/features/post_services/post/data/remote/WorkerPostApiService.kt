@@ -21,13 +21,8 @@ interface WorkerPostApiService {
     @POST("post/workers/worker-posts")
     suspend fun createWorkerPost(
         @Body request: CreateWorkerPostRequestDto
-    ): Response<WorkerPostResponseDto>
+    ): Response<CreateWorkerPostResponseDto>
 
-    @Multipart
-    @POST("post/workers/worker-posts/media")
-    suspend fun uploadPostPhoto(
-        @Part file: MultipartBody.Part
-    ): Response<UploadedMediaResponseDto>
 
     // --- Read (Single & Lists) ---
 

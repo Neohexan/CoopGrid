@@ -3,6 +3,14 @@ package com.example.coopgrid.worker.dashboard.features.post_services.post.data.r
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+
+@Serializable
+data class CreateWorkerPostResponseDto(
+    @SerialName("status") val status: String,
+    @SerialName("message") val message: String,
+    @SerialName("post_id") val postId: String
+)
+
 @Serializable
 data class CreateWorkerPostRequestDto(
     @SerialName("category")
@@ -74,7 +82,7 @@ data class AgriSuppliesPostDto(
 @Serializable
 data class WorkerPostResponseDto(
     @SerialName("id")
-    val id: String,
+    val postId: String,
     @SerialName("category")
     val category: String,
     @SerialName("title")
@@ -137,14 +145,6 @@ data class WorkerPostListResponseDto(
     val page: Int = 1,
     @SerialName("has_more")
     val hasMore: Boolean = false
-)
-
-@Serializable
-data class UploadedMediaResponseDto(
-    @SerialName("media_id")
-    val mediaId: String,
-    @SerialName("url")
-    val url: String? = null
 )
 
 @Serializable

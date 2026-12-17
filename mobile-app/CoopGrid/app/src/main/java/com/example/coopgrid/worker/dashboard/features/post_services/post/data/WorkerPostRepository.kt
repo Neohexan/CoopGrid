@@ -2,17 +2,21 @@ package com.example.coopgrid.worker.dashboard.features.post_services.post.data
 
 import com.example.coopgrid.worker.dashboard.features.post_services.post.data.remote.WorkerPostApiService
 import android.util.Log
+import com.example.coopgrid.worker.dashboard.features.post_services.post.data.local.dao.WorkerPostDao
+import com.example.coopgrid.worker.dashboard.features.post_services.post.data.local.entity.WorkerPostEntity
 import com.example.coopgrid.worker.dashboard.features.post_services.post.data.mapper.WorkerPostListing
 import com.example.coopgrid.worker.dashboard.features.post_services.post.data.mapper.toCreateRequestDto
 import com.example.coopgrid.worker.dashboard.features.post_services.post.data.mapper.toDomainListing
+import com.example.coopgrid.worker.dashboard.features.post_services.post.data.mapper.toEntity
 import com.example.coopgrid.worker.dashboard.features.post_services.post.data.remote.ApiActionResponseDto
 import com.example.coopgrid.worker.dashboard.features.post_services.post.data.remote.CreateWorkerPostRequestDto
+import com.example.coopgrid.worker.dashboard.features.post_services.post.data.remote.CreateWorkerPostResponseDto
 import com.example.coopgrid.worker.dashboard.features.post_services.post.data.remote.UpdatePostStatusRequestDto
 import com.example.coopgrid.worker.dashboard.features.post_services.post.data.remote.UpdateWorkerPostRequestDto
-import com.example.coopgrid.worker.dashboard.features.post_services.post.data.remote.UploadedMediaResponseDto
 import com.example.coopgrid.worker.dashboard.features.post_services.post.data.remote.WorkerPostListResponseDto
 import com.example.coopgrid.worker.dashboard.features.post_services.post.data.remote.WorkerPostResponseDto
 import com.example.coopgrid.worker.dashboard.features.post_services.post.viewmodel.WorkerPostUiState
+import com.example.coopgrid.worker.data.apiservice.ApiService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -31,7 +35,8 @@ sealed interface WorkerPostResult<out T> {
 
 @Singleton
 class WorkerPostRepository @Inject constructor(
-    private val apiService: WorkerPostApiService
+    private val workerApi: WorkerPostApiService,
+    private val workerPostDao: WorkerPostDao
 ) {
     companion object {
         private const val TAG = "WorkerPostRepo"
@@ -45,8 +50,9 @@ class WorkerPostRepository @Inject constructor(
 
     // 1. UI State se Request DTO banata hai, payload log karta hai, aur POST API fire karta hai
     suspend fun createWorkerPost(
-        uiState: WorkerPostUiState
-    ): WorkerPostResult<WorkerPostListing> = withContext(Dispatchers.IO) {
+        uiState: WorkerPostUiState,
+        workerId: String?
+    ): Result<WorkerPostEntity> = withContext(Dispatchers.IO) {
         val actionTag = "createWorkerPost"
         Log.d(TAG, "[$actionTag] Start -> mapping UiState for category=${uiState.selectedCategory}")
 
@@ -63,26 +69,29 @@ class WorkerPostRepository @Inject constructor(
 
             // Step B: Network call fire karna
             Log.i(TAG, "[$actionTag] Firing POST api/v1/worker-posts ...")
-            val response = apiService.createWorkerPost(requestDto)
+            val response = workerApi.createWorkerPost(requestDto)
 
             // Step C: Response status aur DTO log karna
             if (response.isSuccessful) {
-                val body: WorkerPostResponseDto? = response.body()
+                val body: CreateWorkerPostResponseDto? = response.body()
                 val responseJson = body?.let { dto ->
                     runCatching { prettyJson.encodeToString(dto) }.getOrElse { dto.toString() }
                 } ?: "null"
                 Log.d(TAG, "[$actionTag] <<< RESPONSE (${response.code()}):\n$responseJson")
 
-                if (body != null) {
-                    val listing = body.toDomainListing()
-                    Log.i(TAG, "[$actionTag] Success -> created post id=${listing.id}, status=${listing.status}")
-                    WorkerPostResult.Success(listing)
-                } else {
-                    Log.e(TAG, "[$actionTag] Empty response body with HTTP ${response.code()}")
-                    WorkerPostResult.Error(
-                        message = "Empty server response while creating post",
-                        code = response.code()
+                if (body != null && body.postId.isNotBlank()) {
+                    val entity = requestDto.toEntity(
+                        response = body,
+                        workerId = workerId
                     )
+                    workerPostDao.insertPost(entity)
+                    Log.i(TAG, "[$actionTag] Success -> saved entity id=${entity.postId}, status=${entity.status}")
+                    Result.success(entity)
+                } else {
+                    val errMsg = body?.message?.ifBlank { "Invalid or empty server response while creating post" }
+                        ?: "Empty server response while creating post"
+                    Log.e(TAG, "[$actionTag] Missing post_id or empty body with HTTP ${response.code()}: $errMsg")
+                    Result.failure(Exception("HTTP ${response.code()}: $errMsg"))
                 }
             } else {
                 val rawError = response.errorBody()?.string().orEmpty()
@@ -90,62 +99,12 @@ class WorkerPostRepository @Inject constructor(
                     TAG,
                     "[$actionTag] HTTP Error -> code=${response.code()}, message=${response.message()}, errorBody=$rawError"
                 )
-                WorkerPostResult.Error(
-                    message = rawError.ifBlank { response.message().ifBlank { "Failed to create post" } },
-                    code = response.code()
-                )
+                val errMsg = rawError.ifBlank { response.message().ifBlank { "Failed to create post" } }
+                Result.failure(Exception("HTTP ${response.code()}: $errMsg"))
             }
         } catch (ex: Exception) {
             Log.e(TAG, "[$actionTag] Exception while creating post -> ${ex.localizedMessage}", ex)
-            WorkerPostResult.Error(
-                message = ex.localizedMessage ?: "Network or serialization error while creating post",
-                cause = ex
-            )
-        }
-    }
-
-    // 2. Multipart photo upload karke media_id + url return karta hai
-    suspend fun uploadPostPhoto(
-        filePart: MultipartBody.Part
-    ): WorkerPostResult<UploadedMediaResponseDto> = withContext(Dispatchers.IO) {
-        val actionTag = "uploadPostPhoto"
-        Log.d(TAG, "[$actionTag] Start -> uploading multipart file partName=${filePart.headers?.get("Content-Disposition")}")
-
-        try {
-            Log.i(TAG, "[$actionTag] Firing MULTIPART POST api/v1/worker-posts/media ...")
-            val response = apiService.uploadPostPhoto(filePart)
-
-            if (response.isSuccessful) {
-                val body = response.body()
-                val responseJson = body?.let { dto ->
-                    runCatching { prettyJson.encodeToString(dto) }.getOrElse { dto.toString() }
-                } ?: "null"
-                Log.d(TAG, "[$actionTag] <<< RESPONSE (${response.code()}):\n$responseJson")
-
-                if (body != null && body.mediaId.isNotBlank()) {
-                    Log.i(TAG, "[$actionTag] Success -> mediaId=${body.mediaId}")
-                    WorkerPostResult.Success(body)
-                } else {
-                    Log.e(TAG, "[$actionTag] Missing mediaId in response body (HTTP ${response.code()})")
-                    WorkerPostResult.Error(
-                        message = "Invalid media upload response from server",
-                        code = response.code()
-                    )
-                }
-            } else {
-                val rawError = response.errorBody()?.string().orEmpty()
-                Log.e(TAG, "[$actionTag] HTTP Error -> code=${response.code()}, errorBody=$rawError")
-                WorkerPostResult.Error(
-                    message = rawError.ifBlank { response.message().ifBlank { "Photo upload failed" } },
-                    code = response.code()
-                )
-            }
-        } catch (ex: Exception) {
-            Log.e(TAG, "[$actionTag] Exception during photo upload -> ${ex.localizedMessage}", ex)
-            WorkerPostResult.Error(
-                message = ex.localizedMessage ?: "Photo upload failed",
-                cause = ex
-            )
+            Result.failure(ex)
         }
     }
 
@@ -157,7 +116,7 @@ class WorkerPostRepository @Inject constructor(
         Log.d(TAG, "[$actionTag] Start -> postId=$postId")
 
         try {
-            val response = apiService.getWorkerPostById(postId)
+            val response = workerApi.getWorkerPostById(postId)
             if (response.isSuccessful) {
                 val body = response.body()
                 val responseJson = body?.let { dto ->
@@ -195,7 +154,7 @@ class WorkerPostRepository @Inject constructor(
         Log.d(TAG, "[$actionTag] Start -> category=$category, status=$status, page=$page, pageSize=$pageSize")
 
         try {
-            val response = apiService.getMyWorkerPosts(
+            val response = workerApi.getMyWorkerPosts(
                 category = category,
                 status = status,
                 page = page,
@@ -240,7 +199,7 @@ class WorkerPostRepository @Inject constructor(
         )
 
         try {
-            val response = apiService.getWorkerPostsFeed(
+            val response = workerApi.getWorkerPostsFeed(
                 category = category,
                 availabilityId = availabilityId,
                 location = location,
@@ -286,7 +245,7 @@ class WorkerPostRepository @Inject constructor(
         Log.d(TAG, "[$actionTag] >>> REQUEST JSON:\n$jsonPayload")
 
         try {
-            val response = apiService.updateWorkerPost(postId = postId, request = requestDto)
+            val response = workerApi.updateWorkerPost(postId = postId, request = requestDto)
             if (response.isSuccessful) {
                 val body = response.body()
                 val responseJson = body?.let { dto ->
@@ -329,7 +288,7 @@ class WorkerPostRepository @Inject constructor(
         Log.d(TAG, "[$actionTag] >>> REQUEST JSON:\n$jsonPayload")
 
         try {
-            val response = apiService.updateWorkerPostStatus(postId = postId, request = payload)
+            val response = workerApi.updateWorkerPostStatus(postId = postId, request = payload)
             if (response.isSuccessful) {
                 val body = response.body()
                 val responseJson = body?.let { dto ->
@@ -363,7 +322,7 @@ class WorkerPostRepository @Inject constructor(
         Log.d(TAG, "[$actionTag] Start -> postId=$postId")
 
         try {
-            val response = apiService.deleteWorkerPost(postId)
+            val response = workerApi.deleteWorkerPost(postId)
             if (response.isSuccessful) {
                 val body = response.body() ?: ApiActionResponseDto(success = true)
                 val responseJson = body?.let { dto ->

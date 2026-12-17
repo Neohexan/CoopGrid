@@ -1,7 +1,9 @@
 package com.example.coopgrid.worker.dashboard.features.post_services.post.data.mapper
 
+import com.example.coopgrid.worker.dashboard.features.post_services.post.data.local.entity.WorkerPostEntity
 import com.example.coopgrid.worker.dashboard.features.post_services.post.data.remote.AgriSuppliesPostDto
 import com.example.coopgrid.worker.dashboard.features.post_services.post.data.remote.CreateWorkerPostRequestDto
+import com.example.coopgrid.worker.dashboard.features.post_services.post.data.remote.CreateWorkerPostResponseDto
 import com.example.coopgrid.worker.dashboard.features.post_services.post.data.remote.MachineryRentalPostDto
 import com.example.coopgrid.worker.dashboard.features.post_services.post.data.remote.SkilledWorkerPostDto
 import com.example.coopgrid.worker.dashboard.features.post_services.post.data.remote.WorkerPostResponseDto
@@ -10,7 +12,7 @@ import com.example.coopgrid.worker.dashboard.features.post_services.post.viewmod
 
 
 data class WorkerPostListing(
-    val id: String,
+    val postId: String,
     val category: WorkerPostCategory,
     val title: String,
     val description: String,
@@ -23,6 +25,29 @@ data class WorkerPostListing(
     val status: String,
     val createdAt: String?
 )
+fun CreateWorkerPostRequestDto.toEntity(
+    response: CreateWorkerPostResponseDto,
+    workerId: String?,
+    createdAtEpochMs: Long = System.currentTimeMillis()
+): WorkerPostEntity {
+    return WorkerPostEntity(
+        postId = response.postId,
+        workerId = workerId,
+        category = category,
+        title = title,
+        description = description,
+        originalPrice = originalPrice,
+        offerPrice = offerPrice,
+        rateUnit = rateUnitId,
+        availability = availabilityId,
+        locationText = locationText,
+        latitude = latitude,
+        longitude = longitude,
+        photoMediaId = photoMediaId,
+        status = response.status,
+        createdAtEpochMs = createdAtEpochMs
+    )
+}
 
 fun WorkerPostUiState.toCreateRequestDto(): CreateWorkerPostRequestDto {
     val parsedOriginalPrice = originalPrice.trim().toIntOrNull()
@@ -83,7 +108,7 @@ fun WorkerPostResponseDto.toDomainListing(): WorkerPostListing {
     }
 
     return WorkerPostListing(
-        id = id,
+        postId = postId,
         category = mappedCategory,
         title = title,
         description = description,
