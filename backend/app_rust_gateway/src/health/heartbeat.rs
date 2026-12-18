@@ -96,6 +96,8 @@ pub async fn health_check_handler(State(config): State<AppConfig>) -> impl IntoR
     let profile_health =
         check_downstream_health(&client, "Profile-Service", &config.profile_service_url).await;
 
+    let post_health =
+        check_downstream_health(&client, "Post-Service", &config.post_service_url).await;
     // 3. Media Service ki health check
     let media_health =
         check_downstream_health(&client, "Media-Service", &config.media_service_url).await;
@@ -103,11 +105,12 @@ pub async fn health_check_handler(State(config): State<AppConfig>) -> impl IntoR
     // Direct status evaluation
     let is_auth_up = auth_health.status == "UP";
     let is_media_up = media_health.status == "UP";
+    let is_post_up = post_health.status == "UP";
     let is_profile_up = profile_health.status == "UP";
 
     // Overall Gateway Status Decision logic:
     // Abhi ke liye Auth Service critical hai, isliye agar Auth UP hai toh status "HEALTHY" ya "PARTIAL_DEGRADED" rahega.
-    let gateway_status = if is_auth_up && is_media_up && is_profile_up {
+    let gateway_status = if is_auth_up && is_media_up && is_profile_up && is_post_up {
         "HEALTHY".to_string()
     } else if is_auth_up {
         "PARTIAL_DEGRADED".to_string()
@@ -118,7 +121,7 @@ pub async fn health_check_handler(State(config): State<AppConfig>) -> impl IntoR
     let response_body = GatewayHealthResponse {
         gateway_status,
         timestamp: chrono::Utc::now().to_rfc3339(),
-        downstream_services: vec![auth_health, media_health, profile_health],
+        downstream_services: vec![auth_health, media_health, profile_health, post_health],
     };
 
     (StatusCode::OK, Json(response_body))

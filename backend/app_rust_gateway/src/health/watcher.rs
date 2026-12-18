@@ -24,6 +24,7 @@ pub async fn spawn_background_health_watcher(config: AppConfig) {
                 ("Auth-Service", &config.auth_service_url, 8002),
                 ("Media-Service", &config.media_service_url, 8003),
                 ("Profile-Service", &config.profile_service_url, 8004),
+                ("Post-Service", &config.post_service_url, 8005),
             ];
 
             for (name, url, port) in services.iter() {
