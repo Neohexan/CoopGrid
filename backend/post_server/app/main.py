@@ -6,6 +6,7 @@ from app.core.database import init_databases
 from app.health import router as health_router
 from app.worker.models.worker_model import WorkerPost  # noqa: F401
 from app.worker.routers.routers_worker import router as worker_router
+from app.employer.routers.employer_routers import router as employer_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -25,6 +26,7 @@ app = FastAPI(
 
 app.include_router(health_router)
 app.include_router(worker_router)
+app.include_router(employer_router)
 
 
 @app.get("/")
