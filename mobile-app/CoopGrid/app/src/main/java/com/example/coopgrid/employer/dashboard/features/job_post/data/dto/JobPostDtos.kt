@@ -20,6 +20,12 @@ data class JobPostDto(
     @SerialName("location_text")
     val locationText: String = "",
 
+    @SerialName("latitude")
+    val latitude: Double? = null,
+
+    @SerialName("longitude")
+    val longitude: Double? = null,
+
     @SerialName("start_date_text")
     val startDateText: String = "Today",
 
@@ -134,8 +140,6 @@ data class JobPostResponseDto(
     @SerialName("job_id")
     val jobId: String? = null,
 
-    @SerialName("data")
-    val data: JobPostDto? = null
 )
 
 @Serializable

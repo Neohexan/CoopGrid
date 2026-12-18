@@ -30,13 +30,18 @@ data class CommonJobCardUiState(
     val description: String = "",
     val workersCount: Int = 1,
     val locationText: String = "",
+    val latitude: Double? = null,
+    val longitude: Double? = null,
     val startDateText: String = "Today",
     val durationText: String = "1 Day",
     val photoModel: Any? = null,
     val photoMediaId: String? = null,
     val isPhotoUploading: Boolean = false
 )
-
+data class Coordinates(
+    val latitude: Double?,
+    val longitude: Double?
+)
 data class CommonJobCardErrors(
     val titleError: String? = null,
     val descriptionError: String? = null,

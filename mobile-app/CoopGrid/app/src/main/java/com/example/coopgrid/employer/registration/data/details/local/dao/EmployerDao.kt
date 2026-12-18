@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import com.example.coopgrid.employer.dashboard.features.job_post.ui.components.Coordinates
 import com.example.coopgrid.employer.registration.data.details.local.EmployerWithDetails
 import com.example.coopgrid.employer.registration.data.details.local.entity.EmployerAddressEntity
 import com.example.coopgrid.employer.registration.data.details.local.entity.EmployerBusinessEntity
@@ -55,6 +56,9 @@ interface EmployerDao {
         message: String?,
         timestamp: Long
     )
+
+    @Query("SELECT latitude, longitude FROM employer_address WHERE employerId = :userId LIMIT 1")
+    fun observeCoordinates(userId: String?): Flow<Coordinates?>
 
     // 4. Delete Profile (Cascade delete se business aur address apne aap ud jayenge)
     @Query("DELETE FROM employer_profile WHERE employerId = :employerId")
