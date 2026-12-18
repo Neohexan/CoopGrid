@@ -23,7 +23,6 @@ async def get_health_status():
     # Check Multi-DB connections
     db_healthy = True
     try:
-    
         async with employer_engine.connect() as conn:
             await conn.execute("SELECT 1")
         async with worker_engine.connect() as conn:
@@ -38,7 +37,7 @@ async def get_health_status():
     # Gateway compliant payload structure
     payload = {
         "status": service_status,
-        "service_name": "profile-service",
+        "service_name": "post-service",
         "timestamp": current_timestamp,
         "latency_ms": latency_ms,
         "databases": {
