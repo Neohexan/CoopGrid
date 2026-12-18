@@ -70,10 +70,4 @@ class JobPostRepository @Inject constructor (
             Result.failure(e)
         }
     }
-
-    fun uploadJobPhoto(context: Context, uri: Uri): Result<String> {
-        // TODO: Media upload karke mediaId return karega
-        return Result.success("temp_media_id")
-    }
-
 }

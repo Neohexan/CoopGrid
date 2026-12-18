@@ -1,8 +1,6 @@
 package com.example.coopgrid.worker.dashboard.features.post_services.navigation
 
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraphBuilder
@@ -11,10 +9,9 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navigation
-import com.example.coopgrid.worker.dashboard.features.post_services.ui.WorkerPostDashboardScreen
-import com.example.coopgrid.worker.dashboard.features.post_services.ui.create_post.WorkerCreatePostScreen
+import com.example.coopgrid.worker.dashboard.features.post_services.post.ui.WorkerPostRoute
+import com.example.coopgrid.worker.dashboard.features.post_services.ui.WorkerPostDashboardRoute
 import com.example.coopgrid.worker.dashboard.features.post_services.ui.dummyWorkerPostsList
-import com.example.coopgrid.worker.dashboard.features.post_services.ui.model.WorkerCreatePostFormState
 import com.example.coopgrid.worker.dashboard.features.post_services.ui.model.WorkerPostDashboardUiState
 import com.example.coopgrid.worker.dashboard.navigation.WorkerDestination
 
@@ -33,8 +30,7 @@ fun NavGraphBuilder.workerPostNavGraph(
                 postsList = dummyWorkerPostsList
             )
 
-            WorkerPostDashboardScreen(
-                uiState = uiState,
+            WorkerPostDashboardRoute(
                 onCreatePostClick = {
                     navController.navigate(WorkerPostDestination.CreatePost.route)
                 },
@@ -48,17 +44,9 @@ fun NavGraphBuilder.workerPostNavGraph(
         // Route 2: Create New Post Form Screen
         composable(route = WorkerPostDestination.CreatePost.route) {
             // Local state management for form inputs before ViewModel integration
-            var formState by androidx.compose.runtime.remember {
-                androidx.compose.runtime.mutableStateOf(WorkerCreatePostFormState())
-            }
-
-            WorkerCreatePostScreen(
-                formState = formState,
-                onFormStateChange = { updated -> formState = updated },
-                onSubmitPost = {
-                    navController.popBackStack()
-                },
-                onBackClick = {
+            WorkerPostRoute(
+                onNavigateBack = { navController.popBackStack() },
+                onPostPublished = { createdPostId ->
                     navController.popBackStack()
                 }
             )

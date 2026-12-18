@@ -12,12 +12,16 @@ import com.example.coopgrid.employer.dashboard.features.job_post.ui.components.H
 import com.example.coopgrid.employer.dashboard.features.job_post.ui.components.WholesalerJobErrors
 import com.example.coopgrid.employer.data.local.EmployerTokenManager
 import com.example.coopgrid.employer.data.local.EmployerUserPreferences
+import com.example.coopgrid.employer.data.repo.EmpMediaUploader
+import com.example.coopgrid.employer.registration.data.details.local.dao.EmployerDao
+import com.example.coopgrid.worker.data.repo.MediaUploader
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -30,7 +34,9 @@ import javax.inject.Inject
 class JobPostViewModel @Inject constructor(
     private val repository: JobPostRepository,
     private val employerTokenManager: EmployerTokenManager,
-    employerPreferences: EmployerUserPreferences,
+    private val mediaUploader: EmpMediaUploader,
+    private val emploerDao: EmployerDao,
+    private val employerPreferences: EmployerUserPreferences,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(JobPostUiStates())
@@ -39,6 +45,7 @@ class JobPostViewModel @Inject constructor(
     private val _effectChannel = Channel<JobPostEffect>(Channel.BUFFERED)
     val effect = _effectChannel.receiveAsFlow()
     private var userEditedLocation = false
+    private val  employerId = employerTokenManager.getUserId()
 
     val employerCategoryFlow: StateFlow<String> = employerPreferences.employerCategory
         .map { it?.trim().orEmpty() }
@@ -55,6 +62,29 @@ class JobPostViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = ""
         )
+
+    init {
+        observeUserCoordinates()
+    }
+
+    private fun observeUserCoordinates() {
+        viewModelScope.launch {
+            emploerDao.observeCoordinates(employerId)
+                .distinctUntilChanged()
+                .collect { coords ->
+                    if (coords == null) return@collect
+                    _uiState.update { state ->
+                        state.copy(
+                            commonState = state.commonState.copy(
+                                latitude = coords.latitude,
+                                longitude = coords.longitude
+                            )
+                        )
+                    }
+                }
+        }
+    }
+
 
     fun initializeFromPreferences(
         rawCategory: String?,
@@ -324,16 +354,12 @@ class JobPostViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            // TODO: Call repository.uploadJobPhoto(context, uri) once data layer is wired
-            val result = repository?.uploadJobPhoto(context, uri)
-            if (result == null) {
-                _uiState.update {
-                    it.copy(commonState = it.commonState.copy(isPhotoUploading = false))
-                }
-                return@launch
-            }
+            val uploadResult = mediaUploader.compressAndUpload(
+                uri = uri,
+                contextLabel = "EMP_POST"
+            )
 
-            result
+            uploadResult
                 .onSuccess { mediaId ->
                     _uiState.update {
                         it.copy(
@@ -369,8 +395,6 @@ class JobPostViewModel @Inject constructor(
             sendEffect(JobPostEffect.ShowMessage("Please check the highlighted fields"))
             return
         }
-
-        val employerId = employerTokenManager.getUserId()
 
         viewModelScope.launch {
             _uiState.update {

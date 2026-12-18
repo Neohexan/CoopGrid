@@ -52,6 +52,8 @@ fun JobPostUiStates.toJobPostDto(): JobPostDto {
         description = common.description.trim(),
         workersCount = common.workersCount,
         locationText = common.locationText.trim(),
+        latitude = common.latitude,
+        longitude = common.longitude ,
         startDateText = common.startDateText.trim(),
         durationText = common.durationText.trim(),
         photoMediaId = common.photoMediaId,

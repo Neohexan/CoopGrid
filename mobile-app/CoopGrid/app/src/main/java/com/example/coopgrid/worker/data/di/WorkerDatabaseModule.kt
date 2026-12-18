@@ -2,6 +2,7 @@ package com.example.coopgrid.worker.data.di
 
 import android.content.Context
 import androidx.room.Room
+import com.example.coopgrid.worker.dashboard.features.post_services.post.data.local.dao.WorkerPostDao
 import com.example.coopgrid.worker.data.local.WorkerDatabase
 import com.example.coopgrid.worker.registration.data.form.local.dao.WorkerDao
 import dagger.Module
@@ -35,5 +36,13 @@ object WorkerDatabaseModule {
         database: WorkerDatabase
     ): WorkerDao {
         return database.workerDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideWorkerPostDao(
+        database: WorkerDatabase
+    ): WorkerPostDao {
+        return database.workerPostDao()
     }
 }

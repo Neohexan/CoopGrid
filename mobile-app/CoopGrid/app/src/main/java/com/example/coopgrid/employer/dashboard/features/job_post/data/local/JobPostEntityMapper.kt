@@ -59,6 +59,8 @@ fun JobPostDto.toEntity(
         description = description,
         workersCount = workersCount,
         locationText = locationText,
+        latitude = latitude,
+        longitude = longitude,
         startDateText = startDateText,
         durationText = durationText,
         photoMediaId = photoMediaId,

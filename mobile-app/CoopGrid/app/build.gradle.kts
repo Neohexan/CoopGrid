@@ -1,3 +1,4 @@
+import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -5,6 +6,17 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.kotlin.serialization)
 }
+
+val appEnvFile = rootProject.file("app.env")
+val appEnvProps = Properties().apply {
+    if (appEnvFile.exists()) {
+        appEnvFile.inputStream().use { load(it) }
+    }
+}
+
+val localHost = appEnvProps.getProperty("LOCAL_HOST") ?: ""
+val tunnelDomain = appEnvProps.getProperty("TUNNEL_DOMAIN") ?: ""
+val localPort = appEnvProps.getProperty("LOCAL_PORT") ?: "8001"
 
 android {
     namespace = "com.example.coopgrid"
@@ -36,6 +48,12 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+    defaultConfig {
+        buildConfigField("String", "LOCAL_HOST", "\"$localHost\"")
+        buildConfigField("String", "TUNNEL_DOMAIN", "\"$tunnelDomain\"")
+        buildConfigField("String", "LOCAL_PORT", "\"$localPort\"")
     }
 
 }

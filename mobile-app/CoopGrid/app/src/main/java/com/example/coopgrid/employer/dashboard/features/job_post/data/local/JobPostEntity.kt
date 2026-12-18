@@ -23,6 +23,8 @@ data class JobPostEntity(
     val description: String = "",
     val workersCount: Int = 1,
     val locationText: String = "",
+    val latitude: Double? = null,
+    val longitude: Double? = null,
     val startDateText: String = "Today",
     val durationText: String = "1 Day",
     val photoMediaId: String? = null,

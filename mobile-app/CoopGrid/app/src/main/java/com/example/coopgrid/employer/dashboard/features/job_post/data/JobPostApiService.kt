@@ -11,12 +11,12 @@ import retrofit2.http.Query
 
 interface JobPostApiService {
 
-    @POST("api/v1/employer/jobs")
+    @POST("post/employer/emp-jobs")
     suspend fun createJobPost(
         @Body request: JobPostDto
     ): Response<JobPostResponseDto>
 
-    @GET("api/v1/employer/jobs")
+    @GET("post/employer/emp-jobs")
     suspend fun getEmployerJobHistory(
         @Query("employerId") employerId: String
     ): Response<JobHistoryResponseDto>
