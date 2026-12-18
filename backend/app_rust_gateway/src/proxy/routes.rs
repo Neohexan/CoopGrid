@@ -39,30 +39,6 @@ fn public_services_router() -> Router<AppConfig> {
                 },
             ),
         )
-        // Alias Route (/uvw and /uvw/*)
-        .route(
-            "/uvw",
-            any(
-                |State(cfg): State<AppConfig>, req: Request<Body>| async move {
-                    proxy_handler(&cfg.auth_service_url, "/uvw", req).await
-                },
-            ),
-        )
-        .route(
-            "/uvw/*path",
-            any(
-                |State(cfg): State<AppConfig>, req: Request<Body>| async move {
-                    info!(
-                        target: "gateway::routes",
-                        method = %req.method(),
-                        uri = %req.uri(),
-                        target_service = "Auth-Service (Port 8002)",
-                        "Routing PUBLIC request via ALIAS (/uvw) to Auth Microservice"
-                    );
-                    proxy_handler(&cfg.auth_service_url, "/uvw", req).await
-                },
-            ),
-        )
 }
 
 /// Protected Microservices Router (JWT Interceptor Applied)
